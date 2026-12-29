@@ -1,7 +1,7 @@
 import {guide} from './guide.mjs';
 import {oracle, tarot, topics} from './decks.mjs';
 
-export const version = '0.4.5';
+export const version = '0.4.6';
 export const counts = [1,2,3,4,5];
 export const positions = ['สถานการณ์', 'สิ่งที่ควรพิจารณา', 'แนวทางเดินต่อ', 'สิ่งที่ช่วยได้', 'อีกมุมที่น่าลอง'];
 // All multi-card spreads open with the situation and end with a possible next step.
@@ -267,6 +267,66 @@ const introductions = {
   overview:'เมื่อมองภาพรวม', work:'ในเรื่องงาน', love:'ในความสัมพันธ์', money:'เมื่อมองเรื่องเงิน'
 };
 
+// These examples belong to the whole spread. Individual scenes are in guide.mjs.
+const situations={
+  overview:[
+    'คุณอยากลองเรียนอะไรใหม่ ๆ ลองไปครั้งเดียวก่อนตกลงเรียนทั้งคอร์ส',
+    'ได้ยินข่าวที่ทำให้กังวล จดแยกสิ่งที่เห็นเองกับสิ่งที่ได้ยินมา',
+    'อยากมีเวลาอ่านหนังสือ ลองวางเล่มที่ชอบไว้ข้างแก้วกาแฟแล้วอ่านวันละหน้า',
+    'มีคนขอความช่วยเหลือในวันที่คุณเหนื่อย ลองถามว่าเขาอยากให้ฟังหรือช่วยทำอะไร',
+    'วันหยุดเริ่มเต็มไปด้วยนัด ลองกันเวลาให้ตัวเองไว้ก่อนตอบรับนัดใหม่',
+    'นัดสำคัญเลื่อนกะทันหัน ลองถามตัวเองว่าวันนี้ยังทำอะไรตามแผนได้บ้าง',
+    'กิจกรรมที่เคยชอบกลายเป็นภาระ คุณอาจพักหนึ่งรอบแล้วดูว่าคิดถึงส่วนไหน',
+    'วันนี้มีช่วงที่ทำให้คุณยิ้ม ลองนึกว่าใครหรืออะไรทำให้ช่วงนั้นพิเศษ'
+  ],
+  work:[
+    'คุณมีไอเดียใหม่ ลองทำตัวอย่างหนึ่งชิ้นให้คนที่จะใช้จริงได้ลองก่อน',
+    'ได้รับคำสั่งว่าให้แก้งานให้ดีขึ้น ลองขอดูตัวอย่างงานที่ตรงใจคนสั่งสักชิ้น',
+    'ต้องตามแก้เรื่องเดิมบ่อย ๆ ลองทำรายการสั้น ๆ ไว้ตรวจก่อนส่งงาน',
+    'เพื่อนร่วมทีมเงียบไป ลองถามเป็นการส่วนตัวว่ามีส่วนไหนที่อยากให้ช่วย',
+    'มีงานด่วนแทรกเข้ามา ถามผู้มอบหมายว่างานไหนเลื่อนได้ก่อนรับปาก',
+    'โจทย์เปลี่ยนกลางทาง ลองนัดทีมดูว่าส่วนไหนเก็บไว้ใช้ได้และส่วนไหนต้องทำใหม่',
+    'งานเก่าค้างเพราะทุกคนรอคำตอบ ลองระบุว่าใครตัดสินใจปิดงานได้',
+    'ลูกค้าชมงาน ลองถามว่าอะไรช่วยเขาได้มากที่สุดแล้วบอกต่อคนที่ทำส่วนนั้น'
+  ],
+  love:[
+    'คุณอยากรู้จักใครสักคนมากขึ้น ลองชวนไปทำสิ่งที่ทั้งคู่สนใจและให้เขาเลือกได้',
+    'เขาตอบข้อความช้าลง ถ้าคุณไม่สบายใจ ลองถามตรง ๆ ว่าช่วงนี้สะดวกคุยตอนไหน',
+    'ต่างคนต่างยุ่ง ลองนัดช่วงสั้น ๆ ที่ทั้งคู่มั่นใจว่าจะให้เวลากันได้',
+    'อีกฝ่ายเล่าเรื่องหนักใจ ลองถามก่อนว่าเขาอยากให้คุณช่วยคิดหรือแค่อยู่ฟัง',
+    'คุณยังไม่พร้อมคุยบางเรื่อง บอกได้ว่าขอพักและอยากกลับมาคุยเมื่อไร',
+    'ตารางชีวิตเริ่มไม่ตรงกัน ลองเสนอวิธีติดต่อที่สบายใจทั้งสองฝ่ายสักหนึ่งสัปดาห์',
+    'เรื่องเก่ากลับมาทุกครั้งที่ขัดใจกัน ลองคุยทีละเรื่องเมื่อทั้งคู่พร้อม',
+    'คุณรู้สึกดีที่อีกคนจำเรื่องเล็ก ๆ ได้ ลองบอกเขาว่าช่วงไหนที่ทำให้คุณยิ้ม'
+  ],
+  money:[
+    'อยากลองขายของ ลองจดค่าใช้จ่ายของการทำชิ้นแรกให้ครบก่อนตัดสินใจ',
+    'เห็นข้อเสนอราคาพิเศษ ลองตรวจยอดรวมหลังหมดช่วงโปรโมชั่นก่อนตอบรับ',
+    'เงินเหลือแต่ละเดือนไม่เท่ากัน ลองย้อนดูว่ารายการไหนเกิดซ้ำเป็นประจำ',
+    'มีคนขอให้ช่วยออกค่าใช้จ่าย ลองถามว่าเขาต้องการอะไรแล้วดูว่าคุณช่วยได้แค่ไหน',
+    'เพื่อนชวนไปเที่ยวเกินงบ คุณอาจบอกจำนวนที่รับไหวและเสนอทางเลือกอื่น',
+    'วันรับเงินเลื่อนออกไป ลองทำปฏิทินวันครบกำหนดเพื่อดูว่าช่วงไหนต้องระวัง',
+    'เจอค่าสมาชิกที่ไม่ได้ใช้ ลองตรวจเงื่อนไขต่ออายุก่อนถึงรอบถัดไป',
+    'คุณอยากให้รางวัลตัวเอง ลองดูว่าหลังหักรายจ่ายจำเป็นแล้วยังเหลือเท่าไร'
+  ]
+};
+
+function opening(card,closing) {
+  const lead={
+    go:'แม่หมออยากให้คุณ',look:'แม่หมอมองว่าคุณน่าจะ',build:'แม่หมอแนะนำให้คุณ',
+    care:'แม่หมออยากชวนคุณ',bound:'แม่หมอว่าคุณควร',shift:'แม่หมออยากให้คุณ',
+    end:'แม่หมอมองว่าถึงเวลาที่คุณจะ',enjoy:'แม่หมออยากชวนคุณ'
+  };
+  if (!closing) return lead[card.theme]+card.focus+'นะคะ';
+  const direction={
+    go:'แล้วลองลงมือทีละนิด', look:'แล้วดูให้ชัดว่ายังขาดข้อมูลตรงไหน',
+    build:'แล้วเลือกวิธีที่ทำต่อเนื่องไหว', care:'โดยเผื่อเวลาให้ใจคุณเองด้วย',
+    bound:'และบอกขอบเขตที่คุณรับไหวให้ชัด', shift:'โดยเผื่อทางไว้หากมีอะไรเปลี่ยน',
+    end:'และยอมวางส่วนที่คุณฝืนมานานลงบ้าง', enjoy:'แล้วสังเกตด้วยว่าอะไรทำให้คุณรู้สึกดีขึ้น'
+  };
+  return lead[card.theme]+card.focus+' '+direction[closing.theme]+'นะคะ';
+}
+
 // Compose only after the last reveal. No question text, saved history or network input.
 export function synthesis(round) {
   const cards=reading(round);
@@ -282,8 +342,8 @@ export function synthesis(round) {
     used.add(phrase);
     return ' '+phrase;
   }
-  const scene='ตัวอย่างเช่น '+last.scene;
-  const example=scene+' ในสถานการณ์แบบนี้ คุณอาจเริ่มจากการ'+last.focus;
+  const scene='ตัวอย่างเช่น '+situations[round.topic][themes.indexOf(last.theme)];
+  const example=scene+' ถ้าเรื่องของคุณคล้ายกัน คุณอาจ'+last.focus+'ค่ะ';
   if (cards.length===1) {
     const emphasis={
       go:'การเริ่มต้นจะให้คำตอบได้มากเมื่อคุณเลือกสิ่งที่จะลองให้ชัด',
@@ -295,21 +355,21 @@ export function synthesis(round) {
       end:'คุณอาจต้องให้เวลากับการปิดเรื่องหนึ่ง ก่อนจะมีแรงให้สิ่งที่ตามมา',
       enjoy:'สิ่งที่กำลังไปได้ดีอาจบอกคุณได้ว่าอะไรควรค่าแก่การรักษาไว้'
     };
-    return [intro+' '+named(start)+' ชวนให้คุณ'+start.focus+' '+emphasis[start.theme],
-      scene+' ลองใช้คำถามนี้ทบทวนสถานการณ์ของคุณ “'+start.question+'?”', outlook];
+    return [intro+' '+opening(start)+' '+named(start)+' บอกอะไรได้บ้าง? '+emphasis[start.theme],
+      scene+' แล้วสำหรับคุณเอง ลองถามใจดูนะคะว่า “'+start.question+'?”', outlook];
   }
-  const first= intro+' '+named(start)+' ชวนให้คุณ'+start.focus;
+  const first=intro+' '+opening(start,last)+' พออ่าน'+named(start)+' คู่กับ'+named(check);
   const paragraphs=[];
   if (cards.length===2) {
-    paragraphs.push(first+' ส่วน'+named(last)+' ชี้ให้มองต่อว่า “'+last.question+'?”'+connect(start,last));
+    paragraphs.push(first+connect(start,last)+' ลองถามตัวเองดูค่ะว่า “'+last.question+'?”');
   } else {
-    paragraphs.push(first+' ส่วน'+named(check)+' ชี้ว่าควร'+check.focus+connect(start,check));
+    paragraphs.push(first+connect(start,check)+' ถ้าคุณอยาก'+check.focus+' จะเริ่มตรงไหนก่อนดีคะ?');
     if (cards.length>=4) {
-      const help=named(support)+' ชี้ว่าสิ่งที่ช่วยได้คือการ'+support.focus;
-      paragraphs.push(cards.length===5 ? help+connect(check,support)+' อีกทางที่'+named(other)+' ชวนให้มองคือการ'+other.focus+connect(support,other) : help+connect(check,support));
+      const help='สำหรับ'+named(support)+' วิธีที่อาจช่วยคุณได้คือ'+support.focus;
+      paragraphs.push(cards.length===5 ? help+connect(check,support)+' อีกทางที่'+named(other)+'ชวนให้ลองคือ'+other.focus+connect(support,other) : help+connect(check,support));
     }
     const before=cards[cards.length-2];
-    paragraphs.push('ก่อนตัดสินใจ '+named(last)+' ฝากคำถามไว้ว่า “'+last.question+'?”'+connect(before,last));
+    paragraphs.push('สุดท้ายคือ'+named(last)+connect(before,last)+' แม่หมออยากให้คุณถามตัวเองก่อนตัดสินใจว่า “'+last.question+'?”');
   }
   paragraphs.push(example, outlook);
   return paragraphs;

@@ -1,5 +1,5 @@
 // Generated with node tools/cache-list.mjs
-const ASTRAL_VERSION = "0.4.5";
+const ASTRAL_VERSION = "0.4.6";
 const ASTRAL_ASSETS = [
   "./index.html",
   "./styles.css",
@@ -7,8 +7,15 @@ const ASTRAL_ASSETS = [
   "./src/app.mjs",
   "./src/decks.mjs",
   "./src/guide.mjs",
+  "./src/perspectives.mjs",
   "./src/reading.mjs",
   "./src/share.mjs",
+  "./src/birth.mjs",
+  "./src/chart.mjs",
+  "./src/astro-ui.mjs",
+  "./src/astro-voice.mjs",
+  "./vendor/astronomy-engine-2.1.19/astronomy.mjs",
+  "./vendor/astronomy-engine-2.1.19/LICENSE.txt",
   "./assets/sky.svg",
   "./assets/icon-192.svg",
   "./assets/icon-192.png",
