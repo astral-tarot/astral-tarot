@@ -1,0 +1,16 @@
+{
+  "name": "astronomy-engine",
+  "version": "2.1.19",
+  "license": "MIT",
+  "repository": "git+https://github.com/cosinekitty/astronomy.git",
+  "commit": "61dc07020aaa6885d2c7f688a4d82beaf6edb9ef",
+  "registry": "https://registry.npmjs.org/astronomy-engine/2.1.19",
+  "tarball": "https://registry.npmjs.org/astronomy-engine/-/astronomy-engine-2.1.19.tgz",
+  "verifiedIntegrity": "sha512-8yWKNf7UeNbH458h3sAJ6ZgAjE5jTXp/mNNRFoC20j2SHwZIjAQeEsBB2Q3uCFRaTCCJRv33K2XhkhZQMXoX6w==",
+  "archiveSHA256": "605e9e9ebd0a364f1c5b556f10c1f163e4b8aa63b97ada1ab72e960d73189cdd",
+  "source": "package/esm/astronomy.js",
+  "distribution": "astronomy.mjs",
+  "changes": "Filename extension only. Module bytes unchanged. MIT text also extracted from its header.",
+  "moduleSHA256": "068f1445ed0c636c94818fe6d20d7d125120e605e0bab9fc4675c3d531be5ad7",
+  "licenseSHA256": "690dd98cb13ba4db77c6327deea852a816892bb9debbad5943405c66972f8023"
+}
