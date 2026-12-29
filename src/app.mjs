@@ -1,5 +1,6 @@
+import {guide} from './guide.mjs';
 import {oracle, tarot, topics, zodiac} from './decks.mjs';
-import {browserStore, dailyKey, historyKey, localDay, newRound, publicUrl, reading, reflection,
+import {browserStore, changeCount, counts, dailyKey, historyKey, localDay, newRound, publicUrl, reading, synthesis,
   revealNext, roundKey, settingsKey, togglePick, validRound, version} from './reading.mjs';
 import {makePng} from './share.mjs';
 
@@ -17,7 +18,6 @@ if (!validRound(round) || round.mode === 'daily') round = null;
 let dailyRound = null;
 let suspendedRound = round;
 let view = round ? 'round' : 'home';
-let page = 0;
 let libraryGroup = 'ทั้งหมด';
 let selectedSign = null;
 let shareObjectUrl;
@@ -58,14 +58,14 @@ function title(text) {
 
 function home() {
   const portals = [
-    ['♢','ไพ่ทาโรต์ / ยิปซี','เลือกหัวข้อแล้วเปิด 1 หรือ 3 ใบ','tarot'],
-    ['✧','ไพ่ออราเคิล','เลือกข้อความชวนทบทวนจาก 12 ใบ','oracle'],
+    ['♢','ไพ่ทาโรต์ / ยิปซี','เลือกหัวข้อแล้วเปิด 1–5 ใบ','tarot'],
+    ['✧','ไพ่ออราเคิล','เลือกหัวข้อและเปิด 1–5 ใบจาก 12 ใบ','oracle'],
     ['☾','ไพ่ประจำวัน','หนึ่งมุมมองสำหรับวันนี้','daily'],
     ['☉','โหราศาสตร์ / ราศี','เลือกอ่านธีมจาก 12 ราศี','zodiac']
   ];
   return '<section class="hero"><div class="hero-copy"><div aria-hidden="true" class="phases">☾ ◐ ● ◑ ☽</div>'
     + '<h1 id="page-title" tabindex="-1"><span class="wordmark" lang="en">ASTRAL TAROT</span></h1>'
-    + '<p>ไม่เคยดูไพ่ก็เริ่มได้ นึกถึงเรื่องที่อยากทบทวน แล้วแตะไพ่คว่ำ 1 ใบเพื่อเปิดอ่าน ไม่ต้องกรอกข้อมูลส่วนตัว</p>'
+    + '<p>ไม่เคยดูไพ่ก็เริ่มได้ เลือกหัวข้อภาพรวม การงาน ความรัก หรือการเงิน แล้วแตะไพ่คว่ำเพื่อเปิดอ่าน ไม่ต้องกรอกข้อมูลส่วนตัว</p>'
     + button('✦ เปิดไพ่ 1 ใบ','quick','class="primary"') + '</div>'
     + '<div class="hero-art" aria-hidden="true">'+Array.from({length:5},()=>'<img src="'+back+'" alt="" width="160" height="240">').join('')+'</div></section>'
     + '<div class="portal-grid">'+portals.map(([icon,label,detail,action])=>button(
@@ -74,80 +74,133 @@ function home() {
     + (suspendedRound ? button('กลับไปยังรอบที่เปิดค้าง','resume') : '');
 }
 
+const topicOrder = ['overview','work','love','money'];
+function topicChoices(current) {
+  return '<fieldset class="topic-choices"><legend>เลือกหัวข้อที่อยากอ่าน</legend>'
+    + '<div>'+topicOrder.map(key=>'<label><input type="radio" name="topic" value="'+key+'"'+(current===key?' checked':'')+'>'
+      + '<span>'+topics[key]+'</span></label>').join('')+'</div></fieldset>';
+}
+
 function tarotSetup() {
-  return title('ไพ่ทาโรต์ / ยิปซี')+'<p class="compact">เลือกหัวข้อที่อยากทบทวน แล้วหยิบไพ่จากสำรับที่สับไว้แล้ว 78 ใบ</p>'
-    + '<form class="controls panel" id="tarot-form"><label>หัวข้อ<select name="topic">'
-    + Object.entries(topics).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')
-    + '</select></label><label>จำนวนไพ่<select name="count"><option value="1">1 ใบ · มุมมองหลัก</option>'
-    + '<option value="3">3 ใบ · สถานการณ์ / พิจารณา / เดินต่อ</option></select></label>'
+  return title('ไพ่ทาโรต์ / ยิปซี')+'<p class="compact">เลือกหัวข้อที่อยากทบทวน แล้วหยิบไพ่ 1–5 ใบจากสำรับ 78 ใบ</p>'
+    + '<form class="controls panel" id="tarot-form">'+topicChoices('overview')
+    + '<label>จำนวนไพ่<select name="count"><option value="1">1 ใบ · มุมมองหลัก</option>'
+    + '<option value="2">2 ใบ · สถานการณ์และก้าวถัดไป</option>'
+    + '<option value="3">3 ใบ · สถานการณ์ / พิจารณา / เดินต่อ</option>'
+    + '<option value="4">4 ใบ · สำรวจสิ่งที่ช่วยได้</option>'
+    + '<option value="5">5 ใบ · มองทางเลือกหลายมุม</option></select></label>'
     + '<button type="submit" class="primary">สับไพ่และเลือก</button></form>'
     + (suspendedRound?.mode === 'tarot' ? button('กลับไปยังรอบที่เปิดค้าง','resume') : '');
 }
 
 function deckMarkup() {
-  const ready = round.picks.length === round.count;
-  const pageSize = 13;
-  const pages = Math.ceil(round.order.length/pageSize);
-  const start = page * pageSize;
-  const end = Math.min(start+pageSize,round.order.length);
-  const picks = Array.from({length:end-start},(_,index)=>{
-    const slot = start+index;
-    return button('<img src="'+back+'" alt="" width="160" height="240"><span aria-hidden="true">'+(slot+1)+'</span>',
-      'pick','class="card-pick" data-slot="'+slot+'" aria-label="ไพ่ตำแหน่ง '+(slot+1)+'" aria-pressed="'+round.picks.includes(slot)+'"');
-  });
-  return '<div class="panel"><div class="pager">'+button('‹ ก่อนหน้า','page-prev',page===0?'disabled':'')
-    + '<span>ตำแหน่ง '+(start+1)+'–'+end+' จาก '+round.order.length+'</span>'
-    + button('ถัดไป ›','page-next',page===pages-1?'disabled':'')+'</div>'
-    + '<div class="deck-track" role="group" aria-label="ไพ่คว่ำในสำรับ">'+picks.join('')+'</div>'
-    + '<div class="actions">'+button('ยืนยันและพลิกใบแรก','reveal','id="confirm" class="primary"'+(ready?'':' disabled'))
-    + button('สับสำรับใหม่','reshuffle')+'</div></div>';
+  const size = round.order.length;
+  const active = round.picks[round.picks.length-1] ?? 0;
+  const sizes = round.mode==='daily' ? '' : '<fieldset class="pick-size"><legend class="sr-only">จำนวนไพ่</legend>'
+    + counts.map(n=>'<label><input type="radio" name="pick-size" value="'+n+'"'+(n===round.count?' checked':'')+'><span>'+n+' ใบ</span></label>').join('')
+    + '</fieldset>';
+  const picks = round.order.map((_,slot)=>button(
+    '<img src="'+back+'" alt="" width="160" height="240" draggable="false"><span class="card-number" aria-hidden="true">'+(slot+1)+'</span>',
+    'pick','class="card-pick" data-slot="'+slot+'" aria-label="ไพ่ตำแหน่ง '+(slot+1)+'" tabindex="'+(slot===active?0:-1)+'"'));
+  return '<section class="picker'+(round.mode==='oracle'?' picker-oracle':'')+'" aria-labelledby="page-title">'
+    + '<div class="picker-head"><div><p class="gold">'+roundLabel()+' · สำรับ '+size+' ใบ</p>'+title('เลือกไพ่ '+round.count+' ใบ')+'</div>'
+    + sizes + button('สับสำรับใหม่','reshuffle','class="shuffle"')+'</div>'
+    + (round.mode==='daily'?'':topicChoices(round.topic))
+    + '<p id="pick-help">แตะไพ่เพื่อเลือก แตะซ้ำเพื่อยกเลิก<span class="sr-only"> ใช้ลูกศรเลื่อนตำแหน่ง Home ไปใบแรก End ไปใบสุดท้าย เมื่อเลือกครบ กด Shift และ Tab เพื่อไปที่ปุ่มยืนยัน</span></p>'
+    + '<div class="picker-bar"><div class="pick-summary"><strong id="pick-count"></strong><span id="pick-order"></span></div>'
+    + button('ยืนยันและพลิกใบแรก','reveal','id="confirm" class="primary" disabled')+'</div>'
+    + '<div class="deck-grid" role="group" aria-label="ไพ่คว่ำทั้ง '+size+' ใบ" aria-describedby="pick-help">'+picks.join('')+'</div></section>';
 }
 
-function resultCard(item, animate) {
-  return '<article class="result-card'+(animate?' revealed':'')+'"><img src="'+item.card.image+'" alt="" width="160" height="240">'
-    + '<p class="gold">'+item.position+'</p><h3>'+item.card.th+'</h3><p class="en" lang="en">'+item.card.en+'</p>'
-    + '<p>'+item.meaning+'</p>'+(item.prompt?'<p class="position-prompt">'+item.prompt+'</p>':'')+'</article>';
+function refreshPicks() {
+  const {picks,count} = round;
+  main.querySelector('#page-title').textContent = 'เลือกไพ่ '+count+' ใบ';
+  main.querySelector('#pick-count').textContent = 'เลือกแล้ว '+picks.length+' / '+count+' ใบ';
+  main.querySelector('#pick-order').textContent = picks.map(n=>n+1).join(' · ');
+  main.querySelector('#confirm').disabled = picks.length!==count;
+  for (const card of main.querySelectorAll('.card-pick')) {
+    const rank = picks.indexOf(Number(card.dataset.slot));
+    card.setAttribute('aria-pressed',String(rank>=0));
+    if (rank>=0) card.setAttribute('aria-description','เลือกเป็นใบที่ '+(rank+1));
+    else card.removeAttribute('aria-description');
+  }
+}
+
+function cardNotes(item) {
+  const source = item.card.group==='ออราเคิล'?'ภาพเปรียบเทียบของออราเคิล':'สัญลักษณ์ตามตำราไรเดอร์–เวต–สมิท';
+  return '<details class="card-notes"><summary>อ่านที่มาและข้อควรระวัง</summary>'
+    + '<strong>'+source+'</strong><p>'+item.symbol+'</p>'
+    + '<strong>ข้อควรระวัง</strong><p>'+item.caution+'</p>'
+    + '<strong>ลองถามตัวเอง</strong><p>'+item.question+'?</p></details>';
+}
+
+function resultCard(item, index, animate) {
+  return '<article id="result-'+index+'" tabindex="-1" class="result-card'+(animate?' revealed':'')+'">'
+    + '<div class="card-intro"><img src="'+item.card.image+'" alt="" width="160" height="240">'
+    + '<div><p class="gold">'+item.position+'</p><h3>'+item.card.th+'</h3><p class="en" lang="en">'+item.card.en+'</p></div></div>'
+    + '<p>'+item.core+'</p><p class="card-topic"><strong>'+topics[round.topic]+'</strong> '+item.meaning+'</p>'
+    + '<p class="case"><strong>ตัวอย่าง</strong> '+item.scene+'</p>'+cardNotes(item)+'</article>';
+}
+
+function summaryText(entry) {
+  const paragraphs=synthesis(entry);
+  return paragraphs.map((text,i)=>{
+    const label = i===paragraphs.length-1?'แนวโน้มที่ควรสังเกต':i===paragraphs.length-2?'ตัวอย่างและแนวทาง':'';
+    return (label?'<strong class="summary-label">'+label+'</strong>':'')+'<p>'+text.replace(/^ตัวอย่างเช่น /,'')+'</p>';
+  }).join('');
+}
+
+function summaryPanel(items) {
+  const links=items.map(({card},index)=>button('<img src="'+card.image+'" alt="" width="80" height="120">',
+    'focus-card','data-index="'+index+'" aria-label="อ่านใบที่ '+(index+1)+' '+card.th+'"')).join('');
+  return '<section class="panel synthesis" aria-labelledby="summary-title"><h2 id="summary-title">คำทำนายรวม</h2>'
+    + '<div class="draw-strip">'+links+'</div><p class="jump-hint">แตะภาพเพื่ออ่านความหมายรายใบ</p>'
+    + '<div class="story">'+summaryText(round)+'</div>'
+    + '<p class="fineprint">คำอ่านร่วมสมัยเพื่อทบทวนตัวเอง '+(round.mode==='oracle'?'จากข้อความออราเคิลต้นฉบับ ':'')+'ไม่รับประกันอนาคต</p>'
+    + '<p id="storage-note" hidden></p>'
+    + '<div class="actions">'+button(round.mode==='daily'?'บันทึกไพ่วันนี้':'บันทึกผล','save','data-write')
+    + button('ดูรูปสำหรับแชร์','preview')+button('คัดลอกลิงก์หน้าหลัก','copy')
+    + (round.mode==='daily'?'':button('เริ่มรอบใหม่','restart'))+'</div>'
+    + '<label for="link-field" hidden id="link-label">ลิงก์หน้าหลักสำหรับคัดลอกด้วยตนเอง</label>'
+    + '<input id="link-field" type="url" readonly hidden><p id="feedback"></p>'
+    + '<section id="share-panel" hidden></section></section>';
+}
+
+function roundLabel() {
+  if (round.mode === 'daily') return 'ไพ่ประจำวัน · '+round.day;
+  return (round.mode==='oracle'?'ออราเคิล':'ทาโรต์')+' · '+topics[round.topic];
 }
 
 function resultMarkup(animate) {
   const items = reading(round);
   const complete = round.revealed === round.count;
   return '<div class="reading-top">'+title(complete?'ผลการเปิดไพ่':'พลิกไพ่ทีละใบ')
-    + '<p class="gold">'+roundLabel()+'</p></div><div class="results">'
-    + items.map((item,i)=>resultCard(item,animate && i===items.length-1)).join('')+'</div>'
-    + (complete
-      ? '<section class="panel"><h2>คำแนะนำชวนทบทวน</h2><p>'+reflection(round)+'</p>'
-        + '<p id="storage-note" hidden></p>'
-        + '<div class="actions">'+button(round.mode==='daily'?'บันทึกไพ่วันนี้':'บันทึกผล','save','data-write')
-        + button('ดูรูปสำหรับแชร์','preview')+button('คัดลอกลิงก์หน้าหลัก','copy')
-        + (round.mode==='daily'?'':button('เริ่มรอบใหม่','restart'))+'</div>'
-        + '<label for="link-field" hidden id="link-label">ลิงก์หน้าหลักสำหรับคัดลอกด้วยตนเอง</label>'
-        + '<input id="link-field" type="url" readonly hidden><p id="feedback"></p></section><section class="panel" id="share-panel" hidden></section>'
-      : '<div class="confirm">'+button('พลิกใบที่ '+(round.revealed+1),'reveal',
-        'id="confirm" class="primary"')+'</div>');
-}
-
-function roundLabel() {
-  if (round.mode === 'tarot') return topics[round.topic];
-  if (round.mode === 'oracle') return 'ไพ่ออราเคิล';
-  return 'ไพ่ประจำวัน · '+round.day;
+    + '<p class="gold">'+roundLabel()+' · '+(complete?round.count:round.revealed+' / '+round.count)+' ใบ</p></div>'
+    + '<div class="'+(complete?'reading-complete':'reading-progress')+'">'+(complete?summaryPanel(items):'')
+    + '<section class="results"><h2>ความหมายรายใบ</h2>'
+    + items.map((item,i)=>resultCard(item,i,animate && i===items.length-1)).join('')+'</section>'
+    + (complete?'':'<div class="confirm">'+button('พลิกใบที่ '+(round.revealed+1),'reveal','id="confirm" class="primary"')+'</div>')+'</div>';
 }
 
 function roundMarkup(animate) {
-  if (round.revealed) return resultMarkup(animate);
-  const slots = Array.from({length:round.count},(_,i)=>{
-    const pick = round.picks[i];
-    return '<div class="slot" aria-hidden="true">'+(pick===undefined?'✦':'<img src="'+back+'" alt=""><span>'+(pick+1)+'</span>')+'</div>';
-  });
-  return '<div class="reading-top"><p class="phases" aria-hidden="true">☾ ◐ ● ◑ ☽</p>'+title('เลือกไพ่ '+round.count+' ใบ')
-    + '<p class="gold">'+roundLabel()+'</p><p>แตะไพ่คว่ำเพื่อเลือก แตะซ้ำเพื่อยกเลิก แล้วกดยืนยันเพื่อเปิดใบแรก</p>'
-    + '<div class="slots">'+slots.join('')+'</div><p>เลือกแล้ว '+round.picks.length+' / '+round.count+' ใบ</p></div>'+deckMarkup();
+  return round.revealed ? resultMarkup(animate) : deckMarkup();
+}
+
+function sourceHelp() {
+  return '<details class="source-help"><summary>วิธีอ่านไพ่และแหล่งที่มา</summary>'
+    + '<p>อ่านตามลำดับที่เลือก ตำแหน่งแรกบอกประเด็นที่กำลังมอง ตำแหน่งสุดท้ายของชุดหลายใบชวนคิดว่าจะทำอะไรต่อ ดูหัวข้อเหนือชื่อไพ่เพื่อเข้าใจบทบาทของใบกลาง</p>'
+    + '<p>ไพ่ทาโรต์ 78 ใบใช้แนวไรเดอร์–เวต–สมิท อ่านไพ่ตั้งตรงเท่านั้น คำอธิบายสัญลักษณ์อ้างถึงภาพดั้งเดิมที่ Pamela Colman Smith ออกแบบ ภาพย่อในแอปวาดขึ้นใหม่จึงอาจแสดงรายละเอียดต่างกัน</p>'
+    + '<p><strong>ต้นฉบับ</strong> เอ. อี. เวต (A. E. Waite), <cite lang="en">The Pictorial Key to the Tarot</cite> พิมพ์ครั้งแรก ค.ศ. 1910 ฉบับพิมพ์ซ้ำ ค.ศ. 1922 บน Wikisource ภาค II §2 อธิบายไพ่ชุดใหญ่ ภาค III §2–3 รวบรวมภาพและแนวอ่านของไพ่ชุดเล็กกับคำพยากรณ์ดั้งเดิม</p>'
+    + '<a href="https://en.wikisource.org/wiki/The_Pictorial_Key_to_the_Tarot" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">เปิดต้นฉบับภาษาอังกฤษบน Wikisource (เว็บไซต์ภายนอก)</a>'
+    + '<p><strong>การอ่านร่วมสมัย</strong> ความหมายที่นำมาใช้ในสี่หัวข้อ ตำแหน่ง ตัวอย่าง และคำทำนายรวมเขียนขึ้นเพื่อการสะท้อนตนเอง บางใบในตำรามีหลายความหมาย เราเลือกอธิบายส่วนที่สัมพันธ์กับภาพ ไพ่ชุดดาบไม่ใช่หลักฐานว่าใครคิดร้าย และภาพความตายไม่ทำนายการเสียชีวิต</p>'
+    + '<p><strong>ออราเคิล 12 ใบ</strong> เป็นข้อความและภาพเปรียบเทียบที่แต่งขึ้นสำหรับแอปนี้ แยกจากทาโรต์ดั้งเดิม ไพ่ประจำวันใช้ทาโรต์หนึ่งใบในหัวข้อภาพรวม</p>'
+    + '<p>คำอ่านเป็นการตีความตามความเชื่อเพื่อความบันเทิง ไม่มีหลักฐานทางวิทยาศาสตร์ยืนยันอนาคต ควรใช้ข้อมูลจริงและคำปรึกษาที่เหมาะสมในการตัดสินใจสำคัญ</p></details>';
 }
 
 function library() {
   const groups = ['ทั้งหมด','ไพ่ชุดใหญ่','ไม้เท้า','ถ้วย','ดาบ','เหรียญ','ออราเคิล'];
   const cards = [...tarot,...oracle].filter(card=>libraryGroup==='ทั้งหมด' || card.group===libraryGroup);
-  return title('คลังไพ่')+'<p class="compact">ทาโรต์ 78 ใบและออราเคิล 12 ใบ เลือกไพ่เพื่ออ่านความหมาย</p>'
+  return title('คลังไพ่')+'<p class="compact">ทาโรต์ 78 ใบและออราเคิล 12 ใบ เลือกไพ่เพื่ออ่านความหมาย</p>'+sourceHelp()
     + '<div class="controls"><label>ชุดไพ่<select id="library-group">'
     + groups.map(group=>'<option'+(group===libraryGroup?' selected':'')+'>'+group+'</option>').join('')
     + '</select></label></div><div id="card-detail"></div><div class="library-grid">'
@@ -159,10 +212,16 @@ function library() {
 function detail(id) {
   const card = [...tarot,...oracle].find(item=>item.id===id);
   if (!card) return;
-  const descriptions = card.group==='ออราเคิล' ? '<p>'+card.meanings.overview+'</p>'
-    : Object.entries(topics).map(([key,label])=>'<p><strong class="gold">'+label+'</strong> · '+card.meanings[key]+'</p>').join('');
-  main.querySelector('#card-detail').innerHTML = '<article class="panel"><h2 id="detail-title" tabindex="-1">'+card.th+'</h2>'
-    + '<p lang="en">'+card.en+'</p>'+descriptions+button('ปิดรายละเอียด','close-detail','data-card="'+id+'"')+'</article>';
+  const entry=guide.get(id);
+  const source = card.group==='ออราเคิล'?'ออราเคิลต้นฉบับของแอป':'ภาพในตำราไรเดอร์–เวต–สมิท';
+  const descriptions=topicOrder.map(key=>'<section><h3>'+topics[key]+'</h3><p>'+card.meanings[key]+'</p>'
+    + '<p class="case"><strong>ตัวอย่าง</strong> '+entry.lenses[key].scene+'</p></section>').join('');
+  main.querySelector('#card-detail').innerHTML = '<article class="panel guide-entry">'
+    + '<div class="card-intro"><img src="'+card.image+'" width="100" height="150" alt="">'
+    + '<div><p class="gold">'+card.group+'</p><h2 id="detail-title" tabindex="-1">'+card.th+'</h2>'
+    + '<p lang="en">'+card.en+'</p></div></div><h3>'+source+'</h3><p>'+entry.symbol+'</p>'
+    + '<h3>ความหมายร่วมสมัย</h3><p>'+entry.core+'</p><p><strong>ข้อควรระวัง</strong> '+entry.caution+'</p>'
+    + descriptions+'<p class="gold">'+entry.question+'?</p>'+button('ปิดรายละเอียด','close-detail','data-card="'+id+'"')+'</article>';
   focus('#detail-title');
 }
 
@@ -264,6 +323,7 @@ function history() {
       + reading(entry).map(({card})=>card.th).join(' · ')+'</h3><p>'
       + new Date(time).toLocaleDateString('th-TH')+'</p>'+reading(entry).map(item=>'<p><strong class="gold">'
       + item.position+'</strong> · '+item.meaning+'</p>').join('')
+      + '<details class="saved-reading"><summary>คำทำนายรวม · '+topics[entry.topic]+'</summary>'+summaryText(entry)+'</details>'
       + button('ลบรายการนี้','remove-one','data-write data-entry="'+historyIdentity(item)+'"')+'</article>';
   }).join('');
   return title('ประวัติในเบราว์เซอร์นี้')+'<p class="compact">แสดงผลที่คุณเลือกบันทึกบนเบราว์เซอร์นี้</p>'
@@ -288,6 +348,7 @@ const screens = {home,tarot:tarotSetup,round:roundMarkup,library,zodiac:signs,hi
 function render({moveFocus=true,animate=false}={}) {
   disposeShare();
   main.innerHTML = screens[view](animate);
+  if (view==='round' && !round.revealed) refreshPicks();
   showReadOnlyState();
   for (const control of nav.querySelectorAll('[data-view]')) {
     if (control.dataset.view === (view==='round'?'tarot':view)) control.setAttribute('aria-current','page');
@@ -315,7 +376,6 @@ function updateRound(next) {
 function resume() {
   if (!suspendedRound) return;
   round = suspendedRound;
-  page = 0;
   go('round');
 }
 
@@ -326,7 +386,6 @@ function begin(mode,topic='overview',count=1) {
     const existing = saved?.day===today ? saved : dailyRound?.day===today ? dailyRound : null;
     updateRound(existing ?? newRound('daily','overview',1,today));
   } else updateRound(newRound(mode,topic,count));
-  page = 0;
   go('round');
 }
 
@@ -393,7 +452,7 @@ async function preview() {
     const nativeShare = navigator.canShare?.({files:[file]}) && typeof navigator.share==='function';
     panel.hidden = false;
     panel.innerHTML = '<h2 id="share-title" tabindex="-1">ตรวจรูปก่อนแชร์</h2>'
-      + '<img src="'+shareObjectUrl+'" alt="ภาพผลไพ่ มีชื่อไพ่ ตำแหน่ง และคำอ่านตามที่แสดงบนหน้านี้">'
+      + '<img src="'+shareObjectUrl+'" alt="ภาพสรุปไพ่พร้อมตำแหน่ง คำแนะนำ และคำทำนายรวม">'
       + '<div class="actions"><a class="action" href="'+shareObjectUrl+'" download="astral-tarot.png">บันทึกรูป PNG</a>'
       + (nativeShare?button('แชร์รูป','share'):'')+'</div>';
     focus('#share-title');
@@ -459,6 +518,26 @@ main.addEventListener('submit',event=>{
 
 main.addEventListener('change',async event=>{
   const control = event.target;
+  if (control.name==='topic' && view==='round' && round.mode!=='daily' && !round.revealed && topicOrder.includes(control.value)) {
+    updateRound({...round,topic:control.value});
+    main.querySelector('.picker-head .gold').textContent=roundLabel()+' · สำรับ '+round.order.length+' ใบ';
+    announce('หัวข้อ'+topics[round.topic]+' ยังคงไพ่ที่เลือกไว้ '+round.picks.length+' ใบ');
+    return;
+  }
+  if (control.name==='pick-size' && view==='round' && round.mode!=='daily' && !round.revealed) {
+    const next = changeCount(round,Number(control.value));
+    if (next===round) return;
+    if (next.count<round.picks.length && !window.confirm('เก็บไพ่ '+next.count+' ใบแรกที่เลือกและยกเลิกอีก '+(round.picks.length-next.count)+' ใบหรือไม่?')) {
+      const original = main.querySelector('[name="pick-size"][value="'+round.count+'"]');
+      original.checked = true;
+      original.focus();
+      return;
+    }
+    updateRound(next);
+    refreshPicks();
+    announce('เลือกแล้ว '+round.picks.length+' จาก '+round.count+' ใบ');
+    return;
+  }
   if (control.id==='library-group') {
     libraryGroup = control.value;
     render({moveFocus:false});
@@ -477,12 +556,49 @@ main.addEventListener('change',async event=>{
   }
 });
 
+// One Tab stop for the entire deck. Recompute the row width after any resize.
+main.addEventListener('focusin',event=>{
+  const card = event.target.closest('.card-pick');
+  if (!card || card.tabIndex===0) return;
+  card.parentElement.querySelector('[tabindex="0"]').tabIndex = -1;
+  card.tabIndex = 0;
+});
+
+main.addEventListener('keydown',event=>{
+  const card = event.target.closest('.card-pick');
+  if (!card || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  const grid = card.parentElement;
+  const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const slot = Number(card.dataset.slot);
+  const last = grid.children.length-1;
+  let next;
+  switch (event.key) {
+    case 'ArrowLeft': next = slot-1; break;
+    case 'ArrowRight': next = slot+1; break;
+    case 'ArrowUp': next = slot-columns; break;
+    case 'ArrowDown': next = slot+columns; break;
+    case 'Home': next = 0; break;
+    case 'End': next = last; break;
+    default: return;
+  }
+  event.preventDefault();
+  const target = grid.children[Math.max(0,Math.min(next,last))];
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'nearest'});
+});
+
 main.addEventListener('click',event=>{
   const control = event.target.closest('button[data-action]');
   if (!control) return;
   switch (control.dataset.action) {
     case 'tarot': go('tarot'); break;
     case 'quick': begin('tarot'); break;
+    case 'focus-card': {
+      const target = main.querySelector('#result-'+Number(control.dataset.index));
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'start'});
+      break;
+    }
     case 'daily': begin('daily'); break;
     case 'oracle': begin('oracle'); break;
     case 'zodiac': go('zodiac'); break;
@@ -491,27 +607,16 @@ main.addEventListener('click',event=>{
       const slot = Number(control.dataset.slot);
       const next = togglePick(round,slot);
       if (next===round) { announce('เลือกครบแล้ว แตะใบที่เลือกเพื่อยกเลิกหรือกดยืนยัน'); break; }
-      const track = main.querySelector('.deck-track');
-      const scroll = track.scrollLeft;
       updateRound(next);
-      render({moveFocus:false});
-      main.querySelector('.deck-track').scrollLeft = scroll;
-      const newControl = main.querySelector('[data-slot="'+slot+'"]');
-      newControl.focus({preventScroll:true});
-      announce('เลือกแล้ว '+round.picks.length+' จาก '+round.count+' ใบ');
+      refreshPicks();
+      control.focus({preventScroll:true});
+      const rank = round.picks.indexOf(slot);
+      announce((rank<0?'ยกเลิกไพ่ตำแหน่ง ':'เลือกไพ่ตำแหน่ง ')+(slot+1)+' · เลือกแล้ว '+round.picks.length+' จาก '+round.count+' ใบ');
       break;
     }
-    case 'page-prev':
-    case 'page-next':
-      page += control.dataset.action==='page-next'?1:-1;
-      render({moveFocus:false});
-      focus('.card-pick');
-      announce('แสดงไพ่ตำแหน่ง '+(page*13+1)+' ถึง '+Math.min(round.order.length,(page+1)*13));
-      break;
     case 'reshuffle':
       if (round.picks.length && !window.confirm('สับใหม่และล้างไพ่ที่เลือกไว้หรือไม่?')) break;
       updateRound(newRound(round.mode,round.topic,round.count,round.day));
-      page = 0;
       render();
       announce('สับสำรับแล้ว');
       break;
@@ -529,6 +634,14 @@ main.addEventListener('click',event=>{
       updateRound(next);
       ping();
       render({animate:true});
+      if (round.revealed<round.count && round.revealed>1) {
+        const latest = main.querySelector('.result-card:last-child');
+        if (latest.getBoundingClientRect().bottom>innerHeight) {
+          latest.tabIndex = -1;
+          latest.focus({preventScroll:true});
+          latest.scrollIntoView({block:'start'});
+        }
+      }
       announce('เปิดใบที่ '+round.revealed+' · '+reading(round)[round.revealed-1].card.th,false);
       break;
     }

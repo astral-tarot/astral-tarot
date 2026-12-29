@@ -96,11 +96,13 @@ export async function makePng(round) {
   canvas.width = WIDTH;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
-  const items = shareText(round).map((text,index) => {
+  const items = shareText(round).flatMap((text,index) => {
     const isDetail = index > 0 && index % 2 === 0;
-    const font = index === 0 ? '600 38px '+FONT : (isDetail ? '28px ' : '600 30px ')+FONT;
+    const font = index === 0 ? '600 38px '+FONT : (isDetail ? '29px ' : '600 31px ')+FONT;
     ctx.font = font;
-    return {font,lines:wrap(ctx,text,WIDTH-148),color:isDetail?'#fff2dd':'#f4cc87'};
+    return text.split('\n').map(part=>({
+      font,lines:wrap(ctx,part,WIDTH-148),color:isDetail?'#fff2dd':'#f4cc87'
+    }));
   });
   canvas.height = 404 + items.reduce((height,item)=>height+item.lines.length*48+18,0);
   const gradient = ctx.createLinearGradient(0,0,WIDTH,canvas.height);
