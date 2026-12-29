@@ -145,6 +145,8 @@ h3 { font-size:1.14rem }
 .story { border-block:1px solid #b9957452; padding-block:1rem; margin-bottom:.75rem }
 .story p { margin:0 0 .8rem }
 .story p:last-child { margin-bottom:0 }
+.card-lens { border-inline-start:2px solid var(--gold); padding-inline-start:.85rem }
+.card-lens strong { display:block; color:var(--gold) }
 .summary-label,.card-topic strong,.case strong,.guide-entry h3,.card-notes strong { color:var(--gold) }
 .summary-label { display:block; margin:.6rem 0 .2rem; font-size:1.04rem }
 .results { display:grid; align-content:start; grid-template-columns:minmax(0,1fr); gap:1rem }
@@ -200,4 +202,69 @@ footer span { color:var(--gold); margin:0 .35rem }
   .hero-copy p { margin-inline:auto }
   .masthead { justify-content:center }
   nav { justify-content:center }
+}
+
+/* The chart form and results share a width so switching topics never moves the fields. */
+.astro-intro,.chart-reading { display:grid; align-items:center; gap:1.25rem; padding:clamp(1rem,4vw,2.4rem); border:1px solid #a78360; border-radius:20px; overflow:hidden; background:radial-gradient(ellipse at 80% 30%,#40265aa8,transparent 62%),linear-gradient(130deg,#201636f5,#0d0b21f5) }
+.astro-intro { margin-bottom:2rem }
+.astro-intro h2,.astro-copy h2,.natal .panel h2 { color:var(--gold) }
+.astro-intro h2 { font-size:clamp(1.6rem,3.6vw,2.6rem) }
+.astro-intro .fineprint { margin:.8rem 0 0 }
+.astro-kicker { margin:0 0 .4rem; font: .85rem Georgia, serif; color:var(--gold); letter-spacing:.16em }
+.astro-copy .astro-kicker { font:inherit; color:#e6c7ff; letter-spacing:normal }
+.astro-copy h3 { margin:1.2rem 0 .32rem; font-size:1.06rem; line-height:1.55 }
+.astro-copy p { line-height:1.74 }
+.astro-copy .fineprint { margin:1rem 0 0; padding-top:.75rem; border-top:1px solid #dbac7757 }
+.astro-wheel { display:block; width:min(100%,21rem); margin-inline:auto; background:radial-gradient(circle,#59326655 10%,#130e2fcc 62%,transparent 70%) }
+.astro-wheel text { stroke:none; fill:#ffe5ac; text-anchor:middle; font:23px Georgia,'DejaVu Sans',serif }
+.astro-intro .astro-wheel { width:min(66%,14rem) }
+.natal { max-width:60rem; margin-inline:auto; overflow-wrap:anywhere }
+.natal h1 { font-size:clamp(1.9rem,4vw,2.7rem); scroll-margin-top:1rem }
+.natal .panel { margin:0; min-width:0 }
+.natal .panel h2 { font-size:1.32rem; margin-bottom:1rem }
+.privacy-line,.birth-hint,.positions p,.chart-reading small { color:var(--muted); line-height:1.65; font-size:.94rem }
+.privacy-line { border-inline-start:2px solid #d6ac75; padding-inline-start:.75rem }
+.natal .topic-choices { margin:1.3rem 0 1rem }
+.birth-layout { display:grid; gap:1rem }
+.birth-layout label:not(.setting) { display:grid; gap:.25rem; min-width:0; margin-bottom:.85rem }
+.birth-layout .setting { margin-bottom:.25rem }
+.birth-layout input:not([type="checkbox"]),.birth-layout select { display:block; width:100%; min-width:0; min-height:48px; padding:.55rem .65rem; border:1px solid #987da8; border-radius:10px; background:#0e0b20; color:var(--ink); font-size:1rem }
+.birth-layout input::placeholder { color:#c7afcf }
+.birth-layout summary,.positions summary { padding:.8rem 0 }
+.birth-layout details,.positions details { margin-top:.6rem; border-top:1px solid #b395c94f }
+.birth-date,.birth-coords { display:grid; gap:.5rem; grid-template-columns:1fr 1fr 1.47fr }
+.birth-coords { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.birth-actions { display:flex; flex-wrap:wrap; gap:.7rem; margin:1.2rem 0 }
+.birth-actions .primary { margin:0; padding-inline:1.75rem }
+.form-error,.uncertainty { border:1px solid #a78064; background:#342037; color:#ffe4bd; border-radius:14px; padding:.8rem 1rem; margin-top:1rem }
+.chart-reading figure { margin:0; min-width:0; text-align:center }
+.planet-key,.chart-reading small,.positions small { display:block }
+.planet-key { font-weight:600; margin-top:.45rem; color:#ffdb87 }
+.planet-key.k1 { color:#e2c9ff }
+.planet-key::before { content:'●'; margin-right:.45rem; font-size:.8em }
+.chart-reading small { margin:.55rem auto 0; max-width:32ch }
+.natal .positions { margin-top:1rem }
+.position-list,.houses,.aspect-list { list-style:none; margin:.9rem 0; padding:0; display:grid; gap:.55rem 1.2rem }
+.position-list li,.aspect-list li { border-bottom:1px solid #b697c339; padding:.6rem .1rem }
+.position-list li { display:flex; justify-content:space-between; gap:.4rem; align-items:center; font-variant-numeric:tabular-nums }
+.position-list li div:last-child { text-align:right; color:var(--gold) }
+.position-list small,.aspect-list small { color:var(--muted); font-size:.93rem }
+.houses { grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); gap:.45rem }
+.houses li { background:#241c3a; padding:.45rem .7rem; border-radius:.5rem }
+@media (min-width:700px) {
+  .astro-intro { grid-template-columns:1.4fr 1fr }
+  .astro-intro .astro-wheel { width:min(100%,18rem) }
+  .birth-layout,.position-list,.aspect-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .chart-reading { grid-template-columns:minmax(0,2fr) minmax(0,3fr) }
+}
+@media (max-width:699px) {
+  .chart-reading .astro-copy { grid-row:1 }
+  .astro-intro { text-align:center }
+  .birth-actions .primary { width:100% }
+}
+@media (max-width:380px) {
+  .birth-coords { grid-template-columns:1fr }
+  .birth-actions button { flex:1 1 auto; padding-inline:.65rem }
+  .natal .topic-choices > div { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .birth-layout .birth-date input { padding-inline:.4rem }
 }
