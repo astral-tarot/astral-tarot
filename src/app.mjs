@@ -1,3 +1,4 @@
+import {zodiacIntro,birthMarkup,bindBirth} from './astro-ui.mjs';
 import {guide} from './guide.mjs';
 import {oracle, tarot, topics, zodiac} from './decks.mjs';
 import {browserStore, changeCount, counts, dailyKey, historyKey, localDay, newRound, publicUrl, reading, synthesis,
@@ -61,11 +62,11 @@ function home() {
     ['♢','ไพ่ทาโรต์ / ยิปซี','เลือกหัวข้อแล้วเปิด 1–5 ใบ','tarot'],
     ['✧','ไพ่ออราเคิล','เลือกหัวข้อและเปิด 1–5 ใบจาก 12 ใบ','oracle'],
     ['☾','ไพ่ประจำวัน','หนึ่งมุมมองสำหรับวันนี้','daily'],
-    ['☉','โหราศาสตร์ / ราศี','เลือกอ่านธีมจาก 12 ราศี','zodiac']
+    ['☉','โหราศาสตร์ / ราศี','คำนวณดวงจากวันเกิด หรือเลือก 12 ราศี','zodiac']
   ];
   return '<section class="hero"><div class="hero-copy"><div aria-hidden="true" class="phases">☾ ◐ ● ◑ ☽</div>'
     + '<h1 id="page-title" tabindex="-1"><span class="wordmark" lang="en">ASTRAL TAROT</span></h1>'
-    + '<p>ไม่เคยดูไพ่ก็เริ่มได้ เลือกหัวข้อภาพรวม การงาน ความรัก หรือการเงิน แล้วแตะไพ่คว่ำเพื่อเปิดอ่าน ไม่ต้องกรอกข้อมูลส่วนตัว</p>'
+    + '<p>สวัสดีค่ะ แม่หมอ ASTRAL เป็นตัวละครสมมติที่ชวนคุณอ่านไพ่เพื่อทบทวนตัวเอง เลือกเรื่องที่อยากถาม แล้วหยิบไพ่เองได้เลยนะคะ</p>'
     + button('✦ เปิดไพ่ 1 ใบ','quick','class="primary"') + '</div>'
     + '<div class="hero-art" aria-hidden="true">'+Array.from({length:5},()=>'<img src="'+back+'" alt="" width="160" height="240">').join('')+'</div></section>'
     + '<div class="portal-grid">'+portals.map(([icon,label,detail,action])=>button(
@@ -76,13 +77,13 @@ function home() {
 
 const topicOrder = ['overview','work','love','money'];
 function topicChoices(current) {
-  return '<fieldset class="topic-choices"><legend>เลือกหัวข้อที่อยากอ่าน</legend>'
+  return '<fieldset class="topic-choices"><legend>วันนี้คุณอยากถามเรื่องไหนคะ</legend>'
     + '<div>'+topicOrder.map(key=>'<label><input type="radio" name="topic" value="'+key+'"'+(current===key?' checked':'')+'>'
       + '<span>'+topics[key]+'</span></label>').join('')+'</div></fieldset>';
 }
 
 function tarotSetup() {
-  return title('ไพ่ทาโรต์ / ยิปซี')+'<p class="compact">เลือกหัวข้อที่อยากทบทวน แล้วหยิบไพ่ 1–5 ใบจากสำรับ 78 ใบ</p>'
+  return title('ไพ่ทาโรต์ / ยิปซี')+'<p class="compact">นึกถึงเรื่องที่อยากคุยกับแม่หมอ แล้วเลือกไพ่ 1–5 ใบจากทั้ง 78 ใบได้เลยค่ะ</p>'
     + '<form class="controls panel" id="tarot-form">'+topicChoices('overview')
     + '<label>จำนวนไพ่<select name="count"><option value="1">1 ใบ · มุมมองหลัก</option>'
     + '<option value="2">2 ใบ · สถานการณ์และก้าวถัดไป</option>'
@@ -126,27 +127,28 @@ function refreshPicks() {
   }
 }
 
-function cardNotes(item) {
+function cardNotes(item,index) {
   const source = item.card.group==='ออราเคิล'?'ภาพเปรียบเทียบของออราเคิล':'สัญลักษณ์ตามตำราไรเดอร์–เวต–สมิท';
   return '<details class="card-notes"><summary>อ่านที่มาและข้อควรระวัง</summary>'
     + '<strong>'+source+'</strong><p>'+item.symbol+'</p>'
     + '<strong>ข้อควรระวัง</strong><p>'+item.caution+'</p>'
-    + '<strong>ลองถามตัวเอง</strong><p>'+item.question+'?</p></details>';
+    + (index===round.count-1?'':'<strong>แม่หมออยากชวนคุณคิดต่อ</strong><p>'+item.question+'?</p>')+'</details>';
 }
 
 function resultCard(item, index, animate) {
   return '<article id="result-'+index+'" tabindex="-1" class="result-card'+(animate?' revealed':'')+'">'
     + '<div class="card-intro"><img src="'+item.card.image+'" alt="" width="160" height="240">'
     + '<div><p class="gold">'+item.position+'</p><h3>'+item.card.th+'</h3><p class="en" lang="en">'+item.card.en+'</p></div></div>'
-    + '<p>'+item.core+'</p><p class="card-topic"><strong>'+topics[round.topic]+'</strong> '+item.meaning+'</p>'
-    + '<p class="case"><strong>ตัวอย่าง</strong> '+item.scene+'</p>'+cardNotes(item)+'</article>';
+    + '<p>'+item.core+'</p><p class="card-lens"><strong>'+topics[round.topic]+'</strong> '+item.perspective+'</p>'
+    + '<p class="case"><strong>ตัวอย่างสมมติ</strong> '+item.scene+'</p>'
+    + '<p class="card-topic"><strong>คำแนะนำจากแม่หมอ</strong> '+item.meaning+'</p>'+cardNotes(item,index)+'</article>';
 }
 
 function summaryText(entry) {
   const paragraphs=synthesis(entry);
   return paragraphs.map((text,i)=>{
-    const label = i===paragraphs.length-1?'แนวโน้มที่ควรสังเกต':i===paragraphs.length-2?'ตัวอย่างและแนวทาง':'';
-    return (label?'<strong class="summary-label">'+label+'</strong>':'')+'<p>'+text.replace(/^ตัวอย่างเช่น /,'')+'</p>';
+    const label = i===0?'คำตอบสั้น ๆ จากแม่หมอ':i===paragraphs.length-1?'แนวโน้มที่ควรสังเกต':i===paragraphs.length-2?'ตัวอย่างสมมติและสิ่งที่ลองทำได้':'';
+    return (label?'<strong class="summary-label">'+label+'</strong>':'')+'<p>'+text.replace(/^ตัวอย่างเช่น /,'').replace(/^(.*?นะคะ) (?=ไพ่|พออ่าน)/,'$1<br><br> ')+'</p>';
   }).join('');
 }
 
@@ -214,8 +216,9 @@ function detail(id) {
   if (!card) return;
   const entry=guide.get(id);
   const source = card.group==='ออราเคิล'?'ออราเคิลต้นฉบับของแอป':'ภาพในตำราไรเดอร์–เวต–สมิท';
-  const descriptions=topicOrder.map(key=>'<section><h3>'+topics[key]+'</h3><p>'+card.meanings[key]+'</p>'
-    + '<p class="case"><strong>ตัวอย่าง</strong> '+entry.lenses[key].scene+'</p></section>').join('');
+  const descriptions=topicOrder.map(key=>'<section><h3>'+topics[key]+'</h3><p>'+entry.lenses[key].perspective+'</p>'
+    + '<p class="card-topic"><strong>คำแนะนำจากแม่หมอ</strong> '+card.meanings[key]+'</p>'
+    + '<p class="case"><strong>ตัวอย่างสมมติ</strong> '+entry.lenses[key].scene+'</p></section>').join('');
   main.querySelector('#card-detail').innerHTML = '<article class="panel guide-entry">'
     + '<div class="card-intro"><img src="'+card.image+'" width="100" height="150" alt="">'
     + '<div><p class="gold">'+card.group+'</p><h2 id="detail-title" tabindex="-1">'+card.th+'</h2>'
@@ -228,7 +231,7 @@ function detail(id) {
 function signs() {
   const detail = selectedSign===null?'':'<section class="panel" id="sign-detail"><h2 tabindex="-1" id="sign-title">'
     + zodiac[selectedSign][1]+'</h2><p>'+zodiac[selectedSign][3]+'</p></section>';
-  return title('โหราศาสตร์ / 12 ราศี')+'<p class="compact">เลือกราศีที่อยากอ่านตามที่คุณรู้จัก คำอ่านเป็นธีมทั่วไปสำหรับทบทวนตนเอง</p>'
+  return title('โหราศาสตร์')+zodiacIntro()+'<h2>เลือกอ่าน 12 ราศี</h2><p class="compact">หากอยากดูภาพรวมโดยไม่กรอกข้อมูลเกิด คุณเลือกราศีที่สนใจได้เลยค่ะ</p>'
     + '<div class="sign-grid">'+zodiac.map(([symbol,th,en],index)=>button('<span aria-hidden="true">'+symbol+'</span><strong>'+th
       + '</strong><small lang="en">'+en+'</small>','sign','class="sign" data-sign="'+index+'" aria-pressed="'+(selectedSign===index)+'"')).join('')
     + '</div>'+detail;
@@ -339,15 +342,16 @@ function settingsMarkup() {
     '<label class="setting"><input type="checkbox" name="'+key+'"'+(settings[key]?' checked':'')+'>'+label+'</label>').join('')
     + '</fieldset><section class="panel"><h2>ความเป็นส่วนตัว</h2>'
     + '<p>เมื่อเบราว์เซอร์รองรับการบันทึก ผลที่เลือกเก็บรวมถึงไพ่ประจำวันจะอยู่ในเบราว์เซอร์นี้และลบได้จากหน้าประวัติ รอบที่เปิดค้างของทาโรต์และออราเคิลอยู่ในเซสชันของแท็บเพื่อรองรับการโหลดซ้ำ</p>'
-    + '<p>แอปสร้างรูปแชร์บนเครื่องของคุณและคัดลอกเฉพาะลิงก์หน้าหลัก</p>'
+    + '<p>ชื่อเล่นและข้อมูลเกิดใช้เฉพาะหน้าอ่านดวง ไม่มีการส่งออกหรือบันทึกลงประวัติ รูปแชร์ หรือลิงก์ เมื่อออกจากหน้านี้หรือกดล้าง ข้อมูลจะถูกนำออกจากหน้า</p><p>แอปสร้างรูปแชร์บนเครื่องของคุณและคัดลอกเฉพาะลิงก์หน้าหลัก</p>'
     + '<p>เวอร์ชัน '+version+'</p></section><p id="feedback"></p>';
 }
 
-const screens = {home,tarot:tarotSetup,round:roundMarkup,library,zodiac:signs,history,settings:settingsMarkup};
+const screens = {home,tarot:tarotSetup,round:roundMarkup,library,zodiac:signs,natal:birthMarkup,history,settings:settingsMarkup};
 
 function render({moveFocus=true,animate=false}={}) {
   disposeShare();
   main.innerHTML = screens[view](animate);
+  if(view==='natal')bindBirth(main);
   if (view==='round' && !round.revealed) refreshPicks();
   showReadOnlyState();
   for (const control of nav.querySelectorAll('[data-view]')) {
@@ -602,6 +606,7 @@ main.addEventListener('click',event=>{
     case 'daily': begin('daily'); break;
     case 'oracle': begin('oracle'); break;
     case 'zodiac': go('zodiac'); break;
+    case 'natal': go('natal'); break;
     case 'resume': resume(); break;
     case 'pick': {
       const slot = Number(control.dataset.slot);
@@ -681,5 +686,12 @@ document.querySelector('.brand').addEventListener('click',event=>{
   go('home');
 });
 
+// Drop form nodes even when the browser keeps this document in its back/forward cache.
+window.addEventListener('pagehide',()=>{
+  if(view==='natal') {
+    view='home';
+    render({moveFocus:false});
+  }
+});
 render({moveFocus:false});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
