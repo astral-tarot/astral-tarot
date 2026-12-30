@@ -268,3 +268,74 @@ footer span { color:var(--gold); margin:0 .35rem }
   .natal .topic-choices > div { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .birth-layout .birth-date input { padding-inline:.4rem }
 }
+
+/* Reading options sit above the unchanged picker. The quick route starts closed. */
+::selection { color:var(--night); background:#f3ce93 }
+.read-options { min-width:0; width:100%; border:1px solid #967356; border-radius:13px; margin-bottom:.8rem; background:linear-gradient(118deg,#311f4c,#19152f) }
+.read-options > summary { padding:.66rem .9rem; font-size:1rem; line-height:1.5; border-radius:inherit; color:#ffdc9f }
+.read-options[open] > summary { border-bottom:1px solid #b393703e; border-radius:13px 13px 0 0 }
+.picker #page-title { scroll-margin-top:5rem }
+.option-body { padding:.8rem .9rem .45rem; min-width:0; overflow-wrap:anywhere }
+.read-fields { display:grid; gap:.65rem; min-width:0; grid-template-columns:minmax(0,1fr) }
+.read-options .read-fields label,#tarot-form .read-fields label { display:grid; gap:.22rem; color:var(--muted); min-width:0; font-size:.95rem }
+.read-fields select,#private-question { display:block; width:100%; min-width:0; min-height:46px; padding:.55rem; font-size:1rem; color:var(--ink); background-color:#0f0c23; border:1px solid #a185ae; border-radius:10px; text-overflow:ellipsis; caret-color:var(--gold) }
+.option-hint,.layout-guide { color:var(--muted); line-height:1.55; font-size:.92rem; margin:.4rem 0 }
+.layout-guide,.role-list { color:#e7cafb; white-space:pre-wrap }
+.turn-option,#tarot-form .turn-option { display:flex; align-items:center; gap:.5rem; cursor:pointer; min-height:44px; margin-top:.1rem; color:var(--gold); font-weight:650 }
+.turn-option input { margin:0; flex:none }
+#turn-hint { margin-top:0 }
+.private-entry { margin-top:.65rem; border-top:1px solid #b093ac52 }
+.private-entry summary { font-size:.94rem; padding:.58rem 0 }
+.private-entry label { color:var(--muted); display:block; margin-bottom:.3rem }
+#tarot-form .read-options { flex-basis:100%; margin:0 }
+#round-options:not(:empty),.round-context,#private-echo { width:100%; margin:.6rem auto; font-size:.95rem; overflow-wrap:anywhere; color:var(--gold) }
+#round-options > span { display:block }
+.role-part { display:inline-block; margin-inline-end:.5rem }
+.read-options,.period-nav,.topic-choices { -webkit-tap-highlight-color:#ebb87525 }
+#full-intent { color:#ffe0a6; line-height:1.45 }
+.round-context,#private-echo { text-align:center; max-width:50rem; line-height:1.65 }
+#private-echo { color:var(--muted); white-space:pre-wrap }
+img.reversed { transform:rotate(180deg) }
+.role-copy { color:#e6cbfb; padding-bottom:.8rem; border-bottom:1px solid #977fa359 }
+.draw-strip button { position:relative }
+.draw-strip button span { display:grid; place-items:center; width:1.42rem; height:1.42rem; border-radius:50%; background:#f4cc87; color:#170f28; font-size:.88rem; font-weight:700; position:absolute; left:50%; bottom:-.42rem; transform:translateX(-50%); border:2px solid #19102b }
+.jump-hint { margin-top:.92rem }
+.role-list { line-height:1.72; font-size:.94rem; text-wrap:pretty }
+.reverse-detail { border-block:1px solid #bc9b7866; margin-bottom:1rem; padding-block:.25rem }
+.reverse-detail strong { color:var(--gold) }
+.period-portal { display:flex; align-items:center; justify-content:space-between; gap:1.1rem 2rem; flex-wrap:wrap; margin:-.2rem auto 1.4rem; padding:clamp(1rem,4vw,2.4rem); border:1px solid #a68062; border-radius:18px; background:radial-gradient(ellipse at 25% 130%,#482457b3,transparent 70%), #18142eeb }
+.period-portal h2 { color:var(--gold); margin-bottom:.35rem }
+.period-portal p { margin:0; color:var(--muted) }
+.period-nav { display:grid; flex:1 1 22rem; min-width:0; max-width:36rem; grid-template-columns:1fr 1.42fr 1.18fr; gap:.45rem }
+.period-nav button { padding:.5rem .2rem; line-height:1.45; border-color:#a58373; color:#ffdda1; background:#16112b }
+.period-nav button:hover { background:#342146 }
+.period-nav [aria-pressed="true"] { background:linear-gradient(110deg,#ffe2a4,#e3b873); color:#180d22; font-weight:700 }
+.period-page { max-width:48rem; margin-inline:auto; overflow-wrap:anywhere }
+.period-page .period-nav { max-width:none; margin:1.25rem 0 }
+.period-page .topic-choices { margin-bottom:1.4rem }
+.period-result { position:relative; padding:clamp(1rem,3vw,1.9rem); border:1px solid #a17c5d; border-radius:18px; line-height:1.74; background:radial-gradient(ellipse at 95% -10%,#4d2b69bf,transparent 60%),#16112bed }
+.period-result h2,.period-end h3 { color:var(--gold); margin-bottom:.55rem }
+.period-dates { color:#ead6fc; margin-bottom:.35rem; font-variant-numeric:tabular-nums }
+.period-cards { padding:0; margin:1.15rem 0; list-style:none; border-top:1px solid #a8896661 }
+.period-cards li { display:grid; align-items:center; gap:clamp(.8rem,3vw,1.3rem); grid-template-columns:clamp(69px,17vw,98px) minmax(0,1fr); padding:1rem 0; border-bottom:1px solid #a8896661 }
+.period-cards img { width:100%; height:auto; box-shadow:0 6px 16px #08061170; border-radius:7px }
+.period-cards h3 { font-size:1.06rem; line-height:1.5; color:#f8d499; margin-bottom:.25rem }
+.period-cards p,.period-end p { margin:0 }
+.period-info { padding:.5rem 0 }
+@media(max-width:380px){
+ .period-nav { gap:.3rem; font-size:.92rem }
+ .period-nav button { padding-inline:.1rem }
+ .read-options > summary { padding-inline:.6rem; font-size:.94rem }
+ .option-body { padding-inline:.67rem }
+ [data-text=large] .period-nav { grid-template-columns:1fr }
+}
+@media(min-width:680px) { .read-fields { grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) } }
+@media(min-width:940px) {
+ .picker:not(.picker-oracle) { max-width:clamp(720px,82vh,940px) }
+ .picker .read-options:not([open]) { margin-bottom:.6rem }
+ .picker .read-options:not([open]) summary { padding-block:.54rem }
+ .picker .topic-choices { margin-block:.5rem }
+ .picker .deck-grid { padding-top:.72rem }
+ main:has(> .picker) { margin-top:1rem }
+}
+

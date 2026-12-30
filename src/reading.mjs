@@ -1,7 +1,10 @@
 import {guide} from './guide.mjs';
 import {oracle, tarot, topics} from './decks.mjs';
 
-export const version = '0.4.6';
+import {intentFor,layoutFor,cardName,validOptions,setIntent,setLayout,setFaces,answerFor} from './choices.mjs';
+import {reversedGuide} from './reversed.mjs';
+
+export const version = '0.4.7';
 export const counts = [1,2,3,4,5];
 export const positions = ['สถานการณ์', 'สิ่งที่ควรพิจารณา', 'แนวทางเดินต่อ', 'สิ่งที่ช่วยได้', 'อีกมุมที่น่าลอง'];
 // All multi-card spreads open with the situation and end with a possible next step.
@@ -44,7 +47,8 @@ export function newRound(mode, topic, count, day = null, pick = randomBelow) {
 
 export function changeCount(round,count) {
   if (round.revealed || round.mode==='daily' || count===round.count || count!==limitFor(round.mode,count)) return round;
-  return {...round,count,picks:round.picks.slice(0,count)};
+  const {layout,...base}=round;
+  return {...base,count,picks:round.picks.slice(0,count)};
 }
 
 export function togglePick(round, slot) {
@@ -67,7 +71,7 @@ export function validRound(round) {
   const length = deckFor(round.mode).length;
   const validSlots = (slots) => new Set(slots).size === slots.length
     && slots.every(slot => Number.isInteger(slot) && slot >= 0 && slot < length);
-  return round.order.length === length && validSlots(round.order) && validSlots(round.picks)
+  return validOptions(round,length) && round.order.length === length && validSlots(round.order) && validSlots(round.picks)
     && round.picks.length <= round.count && Number.isInteger(round.revealed) && round.revealed >= 0
     && round.revealed <= round.count && (!round.revealed || round.picks.length === round.count);
 }
@@ -133,14 +137,41 @@ export function browserStore(getStorage = () => globalThis.localStorage) {
   };
 }
 
+export function freshRound(options,pick=randomBelow) {
+  const {mode,topic,count,day}=options;
+  let r=newRound(mode,topic,count,day??null,pick);
+  r=setIntent(setLayout(r,options.layout),options.intent);
+  return setFaces(r,options.useReversals,pick);
+}
+
 export function reading(round) {
-  return round.picks.slice(0,round.revealed).map((slot, index) => {
-    const card = deckFor(round.mode)[round.order[slot]];
-    const role = spreads[round.count]?.[index];
-    const position = round.count===1 ? 'มุมมองหลัก' : positions[role];
-    const meaning = card.meanings[round.topic];
-    const {symbol,core,caution,theme,question,lenses}=guide.get(card.id);
-    return {card, position, meaning, symbol,core,caution,theme,question,...lenses[round.topic], prompt:round.count===1?null:positionPrompts[role]};
+  const layout=layoutFor(round);
+  return round.picks.slice(0,round.revealed).map((slot,index)=>{
+    const id=round.order[slot],card=deckFor(round.mode)[id];
+    const role=spreads[round.count]?.[index];
+    const original=guide.get(card.id);
+    // Face bits are indexed by immutable card ID within this deck permutation.
+    const reversed=!!round.useReversals && round.faces[id]==='1';
+    const note=reversed?reversedGuide.get(card.id):original;
+    const {core,caution,theme,question,lenses}=note;
+    const lens=lenses[round.topic];
+    const meaning=reversed?lens.focus:card.meanings[round.topic];
+    const position=layout?layout.roles[index][0]:round.count===1?'มุมมองหลัก':positions[role];
+    const prompt=layout?layout.roles[index][1]:round.count===1?null:positionPrompts[role];
+    const item={card,position,meaning,symbol:original.symbol,core,caution,theme,question,...lens,prompt};
+    if (round.useReversals)Object.assign(item,{reversed,facesOn:true,source:note.source});
+    if (layout) item.roleText=prompt+' ลองถามตัวเองว่า “'+question+'?”';
+    const q=intentFor(round);
+    if (q) {
+      const angle=q.angle;
+      const lead=layout?.id==='path'
+        ? ['เมื่อมองย้อนกลับไป คุณเคยให้ความสำคัญกับ','วันนี้คุณเห็นอะไรชัดขึ้นเกี่ยวกับ','ก่อนก้าวต่อ คุณอยากตรวจอะไรอีกเกี่ยวกับ'][index]
+        : index===0?'จุดที่ควรพิจารณาคือ':index===round.count-1?'ก่อนตัดสินใจ ลองทบทวน'
+        : index===1?'มีอะไรทำให้คุณยังไม่เห็นภาพชัดเรื่อง'
+        : index===2?'ใครพอจะช่วยให้คุณมองเห็น':'มีข้อจำกัดอะไรที่อาจทำให้คุณประเมินพลาดเรื่อง';
+      item.angle=lead+angle+(index===2&&round.count===5?'ได้ชัดขึ้นบ้าง':'');
+    }
+    return item;
   });
 }
 
@@ -262,7 +293,7 @@ const outcomes = {
 };
 
 const bridge = (left,right)=>links[left.theme][themes.indexOf(right.theme)];
-const named = item=>'ไพ่'+item.card.th;
+const named = item=>'ไพ่'+cardName(item);
 const introductions = {
   overview:'เมื่อมองภาพรวม', work:'ในเรื่องงาน', love:'ในความสัมพันธ์', money:'เมื่อมองเรื่องเงิน'
 };
@@ -327,10 +358,50 @@ function opening(card,closing) {
   return lead[card.theme]+card.focus+' '+direction[closing.theme]+'นะคะ';
 }
 
+function tailored(round,cards) {
+  const [a,b,c,d]=cards,end=cards[cards.length-1];
+  const q=intentFor(round),layout=layoutFor(round);
+  const present=layout?.id==='path'?b:a;
+  const lead=q?'“'+q.label+'” '+(answerFor(q,present).startsWith('ให้')?'แม่หมออยาก':'')+answerFor(q,present)
+    :introductions[round.topic]+' '+opening(present,cards.length>1?end:null);
+  const parts=[lead];
+  const linked=new Set();
+  function connect(x,y){
+    const line=bridge(x,y);
+    if(linked.has(line))return '';
+    linked.add(line);return line;
+  }
+  const pair=(x,y)=>named(x)+' กับ'+named(y)+' '+connect(x,y);
+  if(layout?.id==='path'){
+    parts.push('เมื่อมองย้อนกลับไป '+named(a)+' ชวนคุณทบทวนว่าเคยมีจังหวะที่ต้อง'+a.focus+'หรือเปล่า พอกลับมาที่ปัจจุบัน '+named(b)+' ชี้ให้ดูสิ่งที่เกิดขึ้นตอนนี้ '+connect(a,b));
+    parts.push('ถ้าจังหวะนี้ดำเนินต่อ '+named(c)+' ชวนให้คุณ'+c.focus+'ค่ะ '+connect(b,c));
+  }else if(layout?.id==='resolve'){
+    parts.push('ต้นเรื่องอยู่ที่'+named(a)+' ลองดูว่าคุณมีโอกาส'+a.focus+'แค่ไหน จุดติดขัดจาก'+named(b)+' คือ '+b.caution+' '+connect(a,b));
+    parts.push('คำแนะนำของ'+named(c)+' คือให้คุณ'+c.focus+'ค่ะ '+connect(b,c));
+  }else if(layout?.id==='deep'){
+    parts.push('ประเด็นหลักจาก'+named(a)+' อยู่ที่การ'+a.focus+' สิ่งที่'+named(b)+'ชวนให้กลับมาดูคือ “'+b.question+'?” '+connect(a,b));
+    parts.push('แรงช่วยจาก'+named(c)+' คือคุณอาจ'+c.focus+' ส่วน'+named(d)+'เตือนว่า '+d.caution+' '+connect(c,d));
+    parts.push('เมื่อนำทั้งสองด้านมาเทียบกัน '+named(end)+' เสนอให้คุณ'+end.focus+'ค่ะ '+connect(d,end));
+  }else{
+    if(cards.length===1)parts.push(named(a)+' ชวนคุณ'+a.focus+' ลองถามตัวเองดูนะคะว่า “'+a.question+'?”');
+    else{
+      parts.push(pair(a,b)+' ลองเริ่มจากการ'+a.focus+' แล้วค่อยดูว่าคุณพร้อมจะ'+b.focus+'หรือยัง');
+      if(cards.length>=4)parts.push('สิ่งที่ช่วยได้จาก'+named(c)+' คือการ'+c.focus+(cards.length===5?' อีกมุมจาก'+named(d)+' คือการ'+d.focus:'')+' '+connect(b,c));
+      if(cards.length>=3)parts.push('ก้าวถัดไปจาก'+named(end)+' คือการ'+end.focus+' '+connect(cards[cards.length-2],end));
+    }
+  }
+  const scene=q?q.scene:situations[round.topic][themes.indexOf(end.theme)];
+  const action=q?q.step.replace(/^ลอง/,'')+'ค่ะ':'ถามตัวเองว่า “'+end.question+'?”';
+  parts.push('ตัวอย่างเช่น '+scene+' หากใกล้เคียงกับเรื่องของคุณ ลอง'+action);
+  parts.push(outcomes[round.topic][themes.indexOf(end.theme)]);
+  return parts;
+}
+
 // Compose only after the last reveal. No question text, saved history or network input.
 export function synthesis(round) {
   const cards=reading(round);
   if (cards.length!==round.count) return [];
+  if (round.intent||round.layout||round.useReversals)return tailored(round,cards);
   const [start,check,support,other]=cards;
   const last=cards[cards.length-1];
   const outlook=outcomes[round.topic][themes.indexOf(last.theme)];
@@ -381,9 +452,10 @@ export function reflection(round) {
 
 export function shareText(round) {
   const deck=round.mode==='oracle'?'ไพ่ออราเคิล':round.mode==='daily'?'ไพ่ประจำวัน':'ไพ่ทาโรต์';
-  const heading = deck+' · '+topics[round.topic]+' · '+round.count+' ใบ';
+  const layout=layoutFor(round);
+  const heading = deck+' · '+topics[round.topic]+' · '+round.count+' ใบ'+(layout?' · '+layout.name:'');
   const summary=synthesis(round);
-  return [heading,...reading(round).flatMap(item=>[item.position+' · '+item.card.th,item.meaning]),
+  return [heading,...reading(round).flatMap(item=>[item.position+' · '+cardName(item),item.meaning]),
     ...(summary.length?['คำทำนายรวม',summary.join('\n')]:[]),'เพื่อความบันเทิงและทบทวนตนเอง'];
 }
 

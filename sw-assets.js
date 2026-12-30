@@ -1,10 +1,14 @@
 // Generated with node tools/cache-list.mjs
-const ASTRAL_VERSION = "0.4.6";
+const ASTRAL_VERSION = "0.4.7";
 const ASTRAL_ASSETS = [
   "./index.html",
   "./styles.css",
   "./manifest.webmanifest",
   "./src/app.mjs",
+  "./src/reading-ui.mjs",
+  "./src/choices.mjs",
+  "./src/reversed.mjs",
+  "./src/periods.mjs",
   "./src/decks.mjs",
   "./src/guide.mjs",
   "./src/perspectives.mjs",
