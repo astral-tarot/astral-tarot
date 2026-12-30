@@ -1,0 +1,181 @@
+/* ASTRAL · the short ritual leads, the sky stays behind the reading. */
+.sky-scene {
+  position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,#37204e52,transparent 65%);
+}
+.shell { position:relative; z-index:1 }
+.sky-nebula {
+  position:absolute; inset:-14%;
+  background:
+    radial-gradient(ellipse at 81% 12%,var(--sky-violet,#874caa) 0%,transparent 29%),
+    radial-gradient(ellipse at 22% 71%,var(--sky-blue,#435da0) 0%,transparent 37%),
+    radial-gradient(ellipse at 68% 55%,#a0499c 0%,transparent 23%);
+  opacity:.25;
+}
+:root[data-scene="oracle"] { --sky-violet:#9b4b91; --sky-blue:#6256b0 }
+:root[data-scene="natal"],:root[data-scene="zodiac"] { --sky-violet:#554eb0; --sky-blue:#42749c }
+:root[data-scene="daily"],:root[data-scene="period"] { --sky-violet:#996074; --sky-blue:#534692 }
+.sky-stars,.sky-stars::after {
+  position:absolute; top:-1%; left:-1%; width:2px; height:2px;
+  border-radius:50%; color:#f7dcad;
+}
+.sky-stars {
+  opacity:.72;
+  box-shadow:6vw 19vh,13vw 51vh,21vw 32vh,33vw 14vh,38vw 61vh,55vw 20vh,66vw 42vh,
+    71vw 84vh,76vw 9vh,85vw 27vh,90vw 72vh,96vw 48vh,22vw 91vh,52vw 95vh;
+}
+.sky-stars::after {
+  content:""; color:#decaf7; opacity:.63;
+  box-shadow:4vw 60vh,9vw 39vh,24vw 16vh,27vw 67vh,43vw 45vh,50vw 6vh,56vw 79vh,
+    59vw 37vh,68vw 69vh,79vw 61vh,87vw 7vh,95vw 17vh,96vw 89vh;
+}
+.meteor {
+  position:absolute; width:clamp(64px,13vw,158px); height:2px; opacity:0;
+  border-radius:50%; background:linear-gradient(90deg,transparent,#dbb3fb 78%,#fff0bb);
+  top:12%; right:17%;
+}
+.meteor-b { top:45%; right:5% }
+
+.hero-art img { user-select:none }
+main { position:relative; isolation:isolate }
+.view-light {
+  content:""; position:absolute; z-index:-1; pointer-events:none; inset:-1rem 0 auto;
+  height:min(48vh,420px); opacity:0;
+  background:radial-gradient(ellipse at top,#bea4ef76,transparent 68%);
+}
+.deck-stage { position:relative }
+.shuffle-figures {
+  position:absolute; z-index:1; top:1.1rem; left:0; right:0; display:grid; place-items:center;
+  pointer-events:none;
+}
+.shuffle-figures i {
+  grid-area:1/1; width:clamp(30px,10vw,52px); aspect-ratio:2/3;
+  border-radius:8%; opacity:0; background:url('./assets/cards/back.svg') center/100% 100%;
+}
+.shuffle-figures i:first-child { --gather:-42px; --fan:-72px; --cant:-19deg }
+.shuffle-figures i:nth-child(2) { --gather:30px; --fan:0px; --cant:0deg }
+.shuffle-figures i:last-child { --gather:49px; --fan:72px; --cant:19deg }
+
+.card-pick[aria-pressed="true"]::before {
+  content:""; position:absolute; inset:14% 12%; border:1px solid #ffdda9a1; border-radius:50%;
+  opacity:.65; pointer-events:none;
+  background:radial-gradient(circle at 50% 0%,#ffe6ab 0 1.4px,transparent 2.6px),
+    radial-gradient(circle at 100% 50%,#e3bdff 0 1.4px,transparent 2.6px),
+    radial-gradient(circle at 50% 100%,#ffe6ab 0 1.4px,transparent 2.6px),
+    radial-gradient(circle at 0% 50%,#e3bdff 0 1.4px,transparent 2.6px);
+}
+.card-turn {
+  --card-depth:600px;
+  position:relative; flex:none; display:block;
+  width:clamp(76px,23vw,108px); aspect-ratio:2 / 3;
+}
+.card-turn img {
+  display:block; width:100%; height:100%; border-radius:7%;
+  --face-angle:0deg;
+}
+.card-turn img.reversed { --face-angle:180deg }
+.card-turn::after {
+  content:""; position:absolute; inset:0; opacity:0; pointer-events:none;
+  border-radius:7%; background:url('./assets/cards/back.svg') center/100% 100%;
+}
+.synthesis,#birth-result { position:relative }
+.reveal-line::before {
+  content:""; position:absolute; inset:0 17% auto; height:2px; pointer-events:none;
+  background:linear-gradient(90deg,transparent,#efc582 35%,#fff0c4 51%,#bda0ec 68%,transparent);
+  opacity:0; transform-origin:center;
+}
+.motion-setting { display:grid; gap:.3rem; max-width:18rem; margin:.4rem 0 .85rem }
+.motion-hint { margin-bottom:.8rem; color:var(--muted); font-size:.88rem }
+
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion="full"] .sky-nebula { animation:nebula-breathe 27s ease-in-out infinite alternate }
+  [data-motion="full"] .sky-stars { animation:constellation-drift 38s linear infinite alternate }
+  [data-motion="full"] .meteor { animation:meteor-pass 23s linear -2s infinite }
+  [data-motion="full"] .meteor-b { animation-delay:-13s }
+  :is([data-motion="full"],[data-motion="light"]) .view-light { animation:sky-arrival .42s ease-out }
+  [data-motion="full"] .hero-art img {
+    animation:hero-fan .62s cubic-bezier(.19,1,.22,1) backwards;
+  }
+  :is([data-motion="full"],[data-motion="light"]) .reveal-line::before { animation:reading-light .52s ease-out }
+  [data-motion="full"] .is-shuffling + .shuffle-figures i {
+    animation:shuffle-fan .55s cubic-bezier(.25,.7,.22,1) both;
+  }
+  [data-motion="full"] .card-pick.is-picked[aria-pressed="true"]::before { animation:gold-sigil .39s ease-out }
+  [data-motion="full"] .revealed .card-turn img {
+    animation:turn-front .46s cubic-bezier(.33,.12,.25,1);
+    backface-visibility:hidden;
+  }
+  [data-motion="full"] .revealed .card-turn::after {
+    animation:turn-back .46s cubic-bezier(.33,.12,.25,1);
+    backface-visibility:hidden;
+  }
+  [data-motion="light"] .revealed .card-turn img { animation:front-light .21s ease-out }
+}
+/* Covers the older in-app reduce setting as well as the system preference. */
+:root[data-page-hidden] *, :root[data-page-hidden] *::before, :root[data-page-hidden] *::after {
+  animation-play-state:paused !important;
+}
+[data-motion="off"] .sky-scene { visibility:hidden }
+@media (prefers-reduced-motion:reduce) {
+  .sky-nebula { opacity:.15 }
+}
+@keyframes nebula-breathe {
+  from { transform:translate3d(-2%,-1%,0) scale(1); opacity:.22 }
+  to { transform:translate3d(3%,2%,0) scale(1.08); opacity:.34 }
+}
+@keyframes constellation-drift { to { transform:translate3d(3vw,2vh,0); opacity:.46 } }
+@keyframes meteor-pass {
+  0%,4% { transform:translate3d(18px,-18px,0) rotate(146deg) scaleX(.25); opacity:0 }
+  5.7% { opacity:.8 }
+  9%,100% { transform:translate3d(-37vw,25vw,0) rotate(146deg) scaleX(.86); opacity:0 }
+}
+@keyframes sky-arrival { from { transform:scaleX(.82); opacity:.48 } to { transform:scaleX(1); opacity:0 } }
+@keyframes hero-fan {
+  from { transform:translateX(calc(var(--offset) * .25)) rotate(calc(var(--angle) * .33)) translateY(7%); opacity:.76 }
+  to { transform:translateX(var(--offset)) rotate(var(--angle)); opacity:1 }
+}
+@keyframes shuffle-fan {
+  0% { transform:translateX(var(--gather)) translateY(8px) rotate(var(--cant)); opacity:0 }
+  28% { transform:translateX(0) translateY(0) rotate(0deg); opacity:.96 }
+  70% { transform:translateX(var(--fan)) translateY(-4px) rotate(var(--cant)); opacity:.79 }
+  100% { transform:translateX(var(--fan)) translateY(-8px) rotate(var(--cant)); opacity:0 }
+}
+@keyframes gold-sigil {
+  from { transform:scale(.82) rotate(-20deg); opacity:.35 }
+  60% { opacity:1 }
+  to { transform:scale(1) rotate(0); opacity:.65 }
+}
+/* Switch faces at the edge. The opacity handoff also covers engines that
+   paint the back pseudo-element through a rotated plane. */
+@keyframes turn-front {
+  0% {
+    transform:perspective(var(--card-depth)) rotateY(-180deg) rotateZ(var(--face-angle));
+    opacity:0; animation-timing-function:ease-in;
+  }
+  49.99% {
+    transform:perspective(var(--card-depth)) rotateY(-90deg) rotateZ(var(--face-angle));
+    opacity:0;
+  }
+  50% {
+    transform:perspective(var(--card-depth)) rotateY(-90deg) rotateZ(var(--face-angle));
+    opacity:1; animation-timing-function:ease-out;
+  }
+  100% { transform:perspective(var(--card-depth)) rotateY(0deg) rotateZ(var(--face-angle)); opacity:1 }
+}
+@keyframes turn-back {
+  0% {
+    transform:perspective(var(--card-depth)) rotateY(0deg);
+    opacity:1; animation-timing-function:ease-in;
+  }
+  49.99% { transform:perspective(var(--card-depth)) rotateY(90deg); opacity:1 }
+  50% { transform:perspective(var(--card-depth)) rotateY(90deg); opacity:0 }
+  100% { transform:perspective(var(--card-depth)) rotateY(180deg); opacity:0 }
+}
+@keyframes front-light {
+  from { opacity:.76 }
+  to { opacity:1 }
+}
+@keyframes reading-light {
+  from { transform:scaleX(.18); opacity:.74 }
+  to { transform:scaleX(1); opacity:0 }
+}

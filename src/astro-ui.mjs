@@ -161,6 +161,7 @@ export function bindBirth(root) {
     if(reset) form.reset();
     result.replaceChildren();
     result.hidden=true;
+    result.classList.remove('reveal-line');
     entry.hidden=false;
     updateFields();
     get('page-title').focus();
@@ -203,6 +204,7 @@ export function bindBirth(root) {
       paint(key);
       entry.hidden=true;
       result.hidden=false;
+      result.classList.add('reveal-line');
       get('chart-heading').focus();
     } catch(err) {
       if(!form.isConnected || revision!==request)return;

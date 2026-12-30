@@ -4,7 +4,7 @@ import {oracle, tarot, topics} from './decks.mjs';
 import {intentFor,layoutFor,cardName,validOptions,setIntent,setLayout,setFaces,answerFor} from './choices.mjs';
 import {reversedGuide} from './reversed.mjs';
 
-export const version = '0.4.7';
+export const version = '0.4.8';
 export const counts = [1,2,3,4,5];
 export const positions = ['สถานการณ์', 'สิ่งที่ควรพิจารณา', 'แนวทางเดินต่อ', 'สิ่งที่ช่วยได้', 'อีกมุมที่น่าลอง'];
 // All multi-card spreads open with the situation and end with a possible next step.

@@ -170,8 +170,6 @@ summary { min-height:44px; padding:.6rem 0; font-weight:600; color:var(--gold) }
 #share-panel { border-top:1px solid #94709855; padding-top:1rem }
 .synthesis .actions { gap:.5rem }
 .synthesis .actions button { padding-inline:.8rem }
-.revealed { animation:flip .42s ease-out both }
-@keyframes flip { from { transform:perspective(650px) rotateY(-78deg); opacity:.25 } to { transform:perspective(650px) rotateY(0); opacity:1 } }
 [data-motion="reduce"] * { animation:none!important; scroll-behavior:auto!important; transition:none!important }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; scroll-behavior:auto!important; transition:none!important } }
 [data-text="large"] { font-size:118% }
