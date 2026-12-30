@@ -16,7 +16,12 @@ const local = browserStore();
 // The suspended round belongs to this tab. Only localStorage is shared across tabs.
 const session = browserStore(() => window.sessionStorage);
 const back = 'assets/cards/back.svg';
-const defaults = {reduce:false,sound:false,large:false};
+const defaults = {reduce:false,sound:false,large:false,motion:'full'};
+const motionLabels = {off:'ปิด',light:'เบา',full:'เต็ม'};
+function validMotion(value) {
+  return value==='off' || value==='light' || value==='full';
+}
+const motionLevel = () => validMotion(settings.motion) ? settings.motion : defaults.motion;
 let settings = {...defaults,...local.read(settingsKey)};
 let round = session.read(roundKey);
 if (!validRound(round) || round.mode === 'daily') round = null;
@@ -79,7 +84,14 @@ function updatePeriod(force=false){
   for(const b of main.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===periodKind));
   periodTimer=setTimeout(()=>updatePeriod(),Math.max(20,Math.min(span.end-now.getTime()+10,30000)));
 }
-document.addEventListener('visibilitychange',()=>updatePeriod());
+function syncVisibility() {
+  document.documentElement.toggleAttribute('data-page-hidden',document.hidden);
+}
+syncVisibility();
+document.addEventListener('visibilitychange',()=>{
+  syncVisibility();
+  updatePeriod();
+});
 window.addEventListener('pageshow',()=>updatePeriod());
 window.addEventListener('focus',()=>updatePeriod());
 main.addEventListener('input',e=>{
@@ -129,7 +141,7 @@ function chooseOption(control){
 let readOnly = !lockManager();
 
 function applySettings() {
-  document.documentElement.dataset.motion = settings.reduce ? 'reduce' : 'system';
+  document.documentElement.dataset.motion = settings.reduce ? 'reduce' : motionLevel();
   document.documentElement.dataset.text = settings.large ? 'large' : 'normal';
 }
 applySettings();
@@ -215,7 +227,8 @@ function deckMarkup() {
     + '<p id="pick-help">แตะไพ่เพื่อเลือก แตะซ้ำเพื่อยกเลิก<span class="sr-only"> ใช้ลูกศรเลื่อนตำแหน่ง Home ไปใบแรก End ไปใบสุดท้าย เมื่อเลือกครบ กด Shift และ Tab เพื่อไปที่ปุ่มยืนยัน</span></p>'
     + '<div class="picker-bar"><div class="pick-summary"><strong id="pick-count"></strong><span id="pick-order"></span></div>'
     + button('ยืนยันและพลิกใบแรก','reveal','id="confirm" class="primary" disabled')+'</div>'
-    + '<div class="deck-grid" role="group" aria-label="ไพ่คว่ำทั้ง '+size+' ใบ" aria-describedby="pick-help">'+picks.join('')+'</div></section>';
+    + '<div class="deck-stage"><div class="deck-grid" role="group" aria-label="ไพ่คว่ำทั้ง '+size+' ใบ" aria-describedby="pick-help">'+picks.join('')+'</div>'
+    + '<div class="shuffle-figures" aria-hidden="true"><i></i><i></i><i></i></div></div></section>';
 }
 
 function refreshPicks() {
@@ -253,7 +266,7 @@ function faceClass(item){
 }
 function resultCard(item, index, animate) {
   return '<article id="result-'+index+'" tabindex="-1" class="result-card'+(animate?' revealed':'')+'">'
-    + '<div class="card-intro"><img'+faceClass(item)+' src="'+item.card.image+'" alt="" width="160" height="240">'
+    + '<div class="card-intro"><span class="card-turn"><img'+faceClass(item)+' src="'+item.card.image+'" alt="" width="160" height="240"></span>'
     + '<div><p class="gold">'+item.position+'</p><h3>'+cardName(item)+'</h3><p class="en" lang="en">'+item.card.en+'</p></div></div>'
     + (item.roleText?'<p class="role-copy">'+item.roleText+'</p>':'')
     + '<p>'+item.core+'</p><p class="card-lens"><strong>'+topics[round.topic]+'</strong> '+item.perspective
@@ -270,11 +283,11 @@ function summaryText(entry) {
   }).join('');
 }
 
-function summaryPanel(items) {
+function summaryPanel(items, animate) {
   const links=items.map((item,index)=>button('<img'+faceClass(item)+' src="'+item.card.image+'" alt="" width="80" height="120">'
     +(round.layout?'<span aria-hidden="true">'+(index+1)+'</span>':''),
     'focus-card','data-index="'+index+'" aria-label="อ่านใบที่ '+(index+1)+' '+cardName(item)+(round.layout?' '+item.position:'')+'"')).join('');
-  return '<section class="panel synthesis" aria-labelledby="summary-title"><h2 id="summary-title">คำทำนายรวม</h2>'
+  return '<section class="panel synthesis'+(animate?' reveal-line':'')+'" aria-labelledby="summary-title"><h2 id="summary-title">คำทำนายรวม</h2>'
     + '<div class="draw-strip">'+links+'</div><p class="jump-hint">แตะภาพเพื่ออ่านความหมายรายใบ</p>'
     + (round.layout?'<p class="role-list">'+roleLine(round)+'</p>':'')
     + '<div class="story">'+summaryText(round)+'</div>'
@@ -300,7 +313,7 @@ function resultMarkup(animate) {
     + '<p class="gold">'+roundLabel()+' · '+(complete?round.count:round.revealed+' / '+round.count)+' ใบ</p></div>'
     + (labelFor(round)?'<p class="round-context">'+labelFor(round)+'</p>':'')
     + '<p id="private-echo" hidden></p>'
-    + '<div class="'+(complete?'reading-complete':'reading-progress')+'">'+(complete?summaryPanel(items):'')
+    + '<div class="'+(complete?'reading-complete':'reading-progress')+'">'+(complete?summaryPanel(items,animate):'')
     + '<section class="results"><h2>ความหมายรายใบ</h2>'
     + items.map((item,i)=>resultCard(item,i,animate && i===items.length-1)).join('')+'</section>'
     + (complete?'':'<div class="confirm">'+button('พลิกใบที่ '+(round.revealed+1),'reveal','id="confirm" class="primary"')+'</div>')+'</div>';
@@ -472,6 +485,9 @@ function settingsMarkup() {
   const switches = [['reduce','ลดการเคลื่อนไหว'],['sound','เสียงสั้นเมื่อพลิกไพ่'],['large','เพิ่มขนาดข้อความ']];
   return title('ตั้งค่า')+'<p id="storage-note" hidden></p><fieldset><legend>การแสดงผลและเสียง</legend>'+switches.map(([key,label])=>
     '<label class="setting"><input type="checkbox" name="'+key+'"'+(settings[key]?' checked':'')+'>'+label+'</label>').join('')
+    + '<label for="motion-level" class="motion-setting">ภาพเคลื่อนไหว<select name="motion" id="motion-level" aria-describedby="motion-hint">'
+    + Object.entries(motionLabels).map(([key,label])=>'<option value="'+key+'"'+(motionLevel()===key?' selected':'')+'>'+label+'</option>').join('')
+    + '</select></label><p class="motion-hint" id="motion-hint">โหมดเต็มเปิดฉากดาวและพลิกไพ่สามมิติ โหมดเบาใช้แสงสั้น ๆ ฉากจะหยุดเมื่อซ่อนแท็บ การตั้งค่าลดการเคลื่อนไหวในแอปหรือเครื่องมีผลก่อน</p>'
     + '</fieldset><section class="panel"><h2>ความเป็นส่วนตัว</h2>'
     + '<p>เมื่อเบราว์เซอร์รองรับการบันทึก ผลที่เลือกเก็บรวมถึงไพ่ประจำวันจะอยู่ในเบราว์เซอร์นี้และลบได้จากหน้าประวัติ รอบที่เปิดค้างของทาโรต์และออราเคิลอยู่ในเซสชันของแท็บเพื่อรองรับการโหลดซ้ำ</p>'
     + '<p>คำถามจากรายการและผังที่เลือกจะอยู่กับรอบไพ่ ข้อความที่จดเองอยู่ในหน้านี้ชั่วคราว ไม่รวมในประวัติ ลิงก์ หรือรูปแชร์</p>'
@@ -481,9 +497,15 @@ function settingsMarkup() {
 
 const screens = {home,period:()=>periodMarkup(periodKind,periodTopic,title,topicChoices),tarot:tarotSetup,round:roundMarkup,library,zodiac:signs,natal:birthMarkup,history,settings:settingsMarkup};
 
-function render({moveFocus=true,animate=false}={}) {
+function render({moveFocus=true,animate=false,arrive=false,shuffle=false}={}) {
   disposeShare();
+  document.documentElement.dataset.scene = view==='round' ? round.mode : view;
   main.innerHTML = screens[view](animate);
+  if(arrive) {
+    // A fresh decorative layer can enter while the view is already usable.
+    main.insertAdjacentHTML('beforeend','<div class="view-light" aria-hidden="true"></div>');
+  }
+  if(shuffle) main.querySelector('.deck-grid')?.classList.add('is-shuffling');
   if(view==='natal')bindBirth(main);
   syncOptions();updatePeriod();
   if (view==='round' && !round.revealed) refreshPicks();
@@ -496,10 +518,11 @@ function render({moveFocus=true,animate=false}={}) {
   if (moveFocus) focus('#page-title');
 }
 
-function go(target) {
+function go(target, options) {
   if(target!=='round')clearNote();
+  const arrive = view !== target;
   view = target;
-  render();
+  render({arrive,...options});
 }
 
 function updateRound(next) {
@@ -525,7 +548,7 @@ function begin(mode,topic='overview',count=1,options={}) {
     const existing = saved?.day===today ? saved : dailyRound?.day===today ? dailyRound : null;
     updateRound(existing ?? newRound('daily','overview',1,today));
   } else updateRound(freshRound({...options,mode,topic,count,day:null}));
-  go('round');
+  go('round',{shuffle:!round.revealed});
 }
 
 function ping() {
@@ -684,7 +707,8 @@ main.addEventListener('change',async event=>{
   }
   if (view==='settings' && Object.prototype.hasOwnProperty.call(defaults,control.name)) {
     const field = control.name;
-    const value = control.checked;
+    const value = field==='motion' ? control.value : control.checked;
+    if (field==='motion' && !validMotion(value)) return;
     settings = {...settings,[field]:value};
     applySettings();
     const saved = await changeSaved(()=>local.change(settingsKey,stored=>{
@@ -749,6 +773,7 @@ main.addEventListener('click',event=>{
     case 'natal': go('natal'); break;
     case 'resume': resume(); break;
     case 'pick': {
+      control.closest('.deck-grid')?.classList.remove('is-shuffling');
       const slot = Number(control.dataset.slot);
       const next = togglePick(round,slot);
       if (next===round) { announce('เลือกครบแล้ว แตะใบที่เลือกเพื่อยกเลิกหรือกดยืนยัน'); break; }
@@ -756,13 +781,14 @@ main.addEventListener('click',event=>{
       refreshPicks();
       control.focus({preventScroll:true});
       const rank = round.picks.indexOf(slot);
+      control.classList.toggle('is-picked',rank>=0);
       announce((rank<0?'ยกเลิกไพ่ตำแหน่ง ':'เลือกไพ่ตำแหน่ง ')+(slot+1)+' · เลือกแล้ว '+round.picks.length+' จาก '+round.count+' ใบ');
       break;
     }
     case 'reshuffle':
       if (round.picks.length && !window.confirm('สับใหม่และล้างไพ่ที่เลือกไว้หรือไม่?')) break;
       updateRound(freshRound(round));
-      render();
+      render({shuffle:true});
       announce('สับสำรับแล้ว');
       break;
     case 'reveal': {
@@ -834,5 +860,5 @@ window.addEventListener('pagehide',()=>{
     render({moveFocus:false});
   }
 });
-render({moveFocus:false});
+render({moveFocus:false,arrive:true});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
