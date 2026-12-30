@@ -91,7 +91,8 @@ function loadArt(path) {
 }
 
 export async function makePng(round) {
-  const images = await Promise.all(reading(round).map(({card})=>loadArt(card.image)));
+  const entries=reading(round);
+  const images = await Promise.all(entries.map(({card})=>loadArt(card.image)));
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   const ctx = canvas.getContext('2d');
@@ -122,7 +123,14 @@ export async function makePng(round) {
   const gap = 24;
   const galleryWidth = images.length*artWidth + (images.length-1)*gap;
   images.forEach((image,index)=>{
-    ctx.drawImage(image,(WIDTH-galleryWidth)/2+index*(artWidth+gap),145,artWidth,144);
+    const x=(WIDTH-galleryWidth)/2+index*(artWidth+gap);
+    if(entries[index].reversed){
+      ctx.save();
+      ctx.translate(x+artWidth,145+144);
+      ctx.rotate(Math.PI);
+      ctx.drawImage(image,0,0,artWidth,144);
+      ctx.restore();
+    }else ctx.drawImage(image,x,145,artWidth,144);
   });
   let y = 370;
   for (const item of items) {
