@@ -10,7 +10,7 @@
     radial-gradient(ellipse at 81% 12%,var(--sky-violet,#874caa) 0%,transparent 29%),
     radial-gradient(ellipse at 22% 71%,var(--sky-blue,#435da0) 0%,transparent 37%),
     radial-gradient(ellipse at 68% 55%,#a0499c 0%,transparent 23%);
-  opacity:.25;
+  opacity:.33;
 }
 :root[data-scene="oracle"] { --sky-violet:#9b4b91; --sky-blue:#6256b0 }
 :root[data-scene="natal"],:root[data-scene="zodiac"] { --sky-violet:#554eb0; --sky-blue:#42749c }
@@ -30,32 +30,20 @@
     59vw 37vh,68vw 69vh,79vw 61vh,87vw 7vh,95vw 17vh,96vw 89vh;
 }
 .meteor {
-  position:absolute; width:clamp(64px,13vw,158px); height:2px; opacity:0;
+  position:absolute; width:clamp(70px,15vw,160px); height:2px; opacity:0;
   border-radius:50%; background:linear-gradient(90deg,transparent,#dbb3fb 78%,#fff0bb);
-  top:12%; right:17%;
+  top:8%; left:12%;
 }
-.meteor-b { top:45%; right:5% }
+.meteor-b { top:26%; left:56% }
 
 .hero-art img { user-select:none }
 main { position:relative; isolation:isolate }
 .view-light {
   content:""; position:absolute; z-index:-1; pointer-events:none; inset:-1rem 0 auto;
   height:min(48vh,420px); opacity:0;
-  background:radial-gradient(ellipse at top,#bea4ef76,transparent 68%);
+  background:radial-gradient(ellipse at top,#e0bafa9a,transparent 72%);
 }
 .deck-stage { position:relative }
-.shuffle-figures {
-  position:absolute; z-index:1; top:1.1rem; left:0; right:0; display:grid; place-items:center;
-  pointer-events:none;
-}
-.shuffle-figures i {
-  grid-area:1/1; width:clamp(30px,10vw,52px); aspect-ratio:2/3;
-  border-radius:8%; opacity:0; background:url('./assets/cards/back.svg') center/100% 100%;
-}
-.shuffle-figures i:first-child { --gather:-42px; --fan:-72px; --cant:-19deg }
-.shuffle-figures i:nth-child(2) { --gather:30px; --fan:0px; --cant:0deg }
-.shuffle-figures i:last-child { --gather:49px; --fan:72px; --cant:19deg }
-
 .card-pick[aria-pressed="true"]::before {
   content:""; position:absolute; inset:14% 12%; border:1px solid #ffdda9a1; border-radius:50%;
   opacity:.65; pointer-events:none;
@@ -88,18 +76,15 @@ main { position:relative; isolation:isolate }
 .motion-hint { margin-bottom:.8rem; color:var(--muted); font-size:.88rem }
 
 @media (prefers-reduced-motion:no-preference) {
-  [data-motion="full"] .sky-nebula { animation:nebula-breathe 27s ease-in-out infinite alternate }
-  [data-motion="full"] .sky-stars { animation:constellation-drift 38s linear infinite alternate }
-  [data-motion="full"] .meteor { animation:meteor-pass 23s linear -2s infinite }
-  [data-motion="full"] .meteor-b { animation-delay:-13s }
-  :is([data-motion="full"],[data-motion="light"]) .view-light { animation:sky-arrival .42s ease-out }
+  [data-motion="full"] .sky-nebula { animation:nebula-breathe 8s ease-in-out infinite alternate }
+  [data-motion="full"] .sky-stars { animation:constellation-drift 10s ease-in-out infinite alternate }
+  [data-motion="full"] .meteor { animation:meteor-pass 6s linear -.24s infinite }
+  [data-motion="full"] .meteor-b { animation-delay:-3.24s }
+  :is([data-motion="full"],[data-motion="light"]) .view-light { animation:sky-arrival .48s ease-out }
   [data-motion="full"] .hero-art img {
     animation:hero-fan .62s cubic-bezier(.19,1,.22,1) backwards;
   }
   :is([data-motion="full"],[data-motion="light"]) .reveal-line::before { animation:reading-light .52s ease-out }
-  [data-motion="full"] .is-shuffling + .shuffle-figures i {
-    animation:shuffle-fan .55s cubic-bezier(.25,.7,.22,1) both;
-  }
   [data-motion="full"] .card-pick.is-picked[aria-pressed="true"]::before { animation:gold-sigil .39s ease-out }
   [data-motion="full"] .revealed .card-turn img {
     animation:turn-front .46s cubic-bezier(.33,.12,.25,1);
@@ -120,25 +105,19 @@ main { position:relative; isolation:isolate }
   .sky-nebula { opacity:.15 }
 }
 @keyframes nebula-breathe {
-  from { transform:translate3d(-2%,-1%,0) scale(1); opacity:.22 }
-  to { transform:translate3d(3%,2%,0) scale(1.08); opacity:.34 }
+  from { transform:translate3d(-4%,-3%,0) scale(1); opacity:.29 }
+  to { transform:translate3d(7%,4%,0) scale(1.06); opacity:.44 }
 }
-@keyframes constellation-drift { to { transform:translate3d(3vw,2vh,0); opacity:.46 } }
+@keyframes constellation-drift { to { transform:translate3d(10vw,4vh,0); opacity:.43 } }
 @keyframes meteor-pass {
-  0%,4% { transform:translate3d(18px,-18px,0) rotate(146deg) scaleX(.25); opacity:0 }
-  5.7% { opacity:.8 }
-  9%,100% { transform:translate3d(-37vw,25vw,0) rotate(146deg) scaleX(.86); opacity:0 }
+  0%,3% { transform:translate3d(-10vw,-5vw,0) rotate(28deg) scaleX(.45); opacity:0 }
+  5.5%,9% { opacity:.86 }
+  16%,100% { transform:translate3d(29vw,15vw,0) rotate(28deg) scaleX(1); opacity:0 }
 }
-@keyframes sky-arrival { from { transform:scaleX(.82); opacity:.48 } to { transform:scaleX(1); opacity:0 } }
+@keyframes sky-arrival { from { transform:scaleX(.7); opacity:.69 } to { transform:scaleX(1); opacity:0 } }
 @keyframes hero-fan {
   from { transform:translateX(calc(var(--offset) * .25)) rotate(calc(var(--angle) * .33)) translateY(7%); opacity:.76 }
   to { transform:translateX(var(--offset)) rotate(var(--angle)); opacity:1 }
-}
-@keyframes shuffle-fan {
-  0% { transform:translateX(var(--gather)) translateY(8px) rotate(var(--cant)); opacity:0 }
-  28% { transform:translateX(0) translateY(0) rotate(0deg); opacity:.96 }
-  70% { transform:translateX(var(--fan)) translateY(-4px) rotate(var(--cant)); opacity:.79 }
-  100% { transform:translateX(var(--fan)) translateY(-8px) rotate(var(--cant)); opacity:0 }
 }
 @keyframes gold-sigil {
   from { transform:scale(.82) rotate(-20deg); opacity:.35 }
@@ -179,3 +158,67 @@ main { position:relative; isolation:isolate }
   from { transform:scaleX(.18); opacity:.74 }
   to { transform:scaleX(1); opacity:0 }
 }
+/* Short feedback on the actual controls. Persistent states remain readable
+   in modes that suppress movement. */
+.picker-bar {
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center;
+}
+@media (max-width:479px) {
+  .picker-bar { grid-template-columns:minmax(0,1fr) auto }
+  .picker-bar .pick-summary { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:.15rem .6rem; align-items:center; min-height:1.4rem }
+  .picker-bar .shuffle { justify-self:start }
+  .picker-bar .primary { justify-self:end }
+  .card-pick { scroll-margin-top:calc(7.5rem + env(safe-area-inset-top,0px)) }
+}
+@media (min-width:720px) { .picker-head { grid-template-columns:1fr auto } }
+.deck-stage { overflow-anchor:none }
+.card-pick img { pointer-events:none }
+.deck-grid[aria-busy="true"] .card-pick { pointer-events:none }
+.picker-bar:has(+ .deck-stage [aria-busy="true"]) .shuffle {
+  color:#fff0c6; border-color:#f3cc8b; background:#462e51;
+}
+.motion-state { color:var(--gold); margin:0; font-size:.92rem }
+:where(button,select,input,summary,a.action):focus-visible { outline-color:#ffdc9d }
+:where(input:not([type=radio]):not([type=checkbox]),select,textarea):focus {
+  box-shadow:0 0 0 2px #b992d34a;
+}
+:is(button:not(:disabled),.action,summary):active {
+  background-color:#432a54; box-shadow:0 0 0 2px #f3cb8788;
+}
+.primary:not(:disabled):active { color:#1a1220; background:#eac484 }
+.brand:active { color:#fff3c7; text-decoration:underline; text-underline-offset:.2em }
+input[type=checkbox] { accent-color:#f4cc87 }
+:where(.topic-choices,.pick-size) label:active span {
+  box-shadow:inset 0 0 0 2px #ffdc9d;
+}
+details[open] > summary { color:#ffe6b7 }
+button[aria-busy="true"] {
+  opacity:1; color:#f6dfb1; border-color:#ad855b; background:#372349;
+  cursor:progress;
+}
+#feedback:not(:empty) {
+  padding:.48rem .65rem; border-inline-start:2px solid #ba9567; color:#ffe6b7;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is([data-motion=full],[data-motion=light]) :is(button,.action,summary,select,
+    input,textarea,.topic-choices label span,.pick-size label span) {
+    transition:background-color var(--response-time,.16s) ease-out,
+      border-color var(--response-time,.16s) ease-out, box-shadow var(--response-time,.16s) ease-out;
+  }
+  [data-motion=light] { --response-time:.095s }
+  [data-motion=full] :is(button:not(:disabled):not(.card-pick),a.action):active {
+    transform:scale(.975);
+  }
+  [data-motion=full] .card-pick:active img { transform:scale(.96) }
+  :is([data-motion=full],[data-motion=light]) :is(
+    #feedback > span,#chart-story > *,#share-panel:not([hidden]),#sign-detail,
+    .period-result > *,.guide-entry,#round-options > *,details[open] > :not(summary)) {
+    animation:state-light var(--response-time,.16s) ease-out;
+  }
+  :is([data-motion=full],[data-motion=light]) button[aria-busy="true"] {
+    animation:busy-light 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes state-light { from { opacity:.82 } to { opacity:1 } }
+@keyframes busy-light { from { opacity:.82 } to { opacity:1 } }
+
