@@ -184,6 +184,7 @@ export function bindBirth(root) {
     if(submit.disabled)return;
     const request=++revision;
     submit.disabled=true;
+    submit.setAttribute('aria-busy','true');
     submit.textContent='กำลังคำนวณ…';
     error.hidden=true;
     try {
@@ -213,6 +214,7 @@ export function bindBirth(root) {
       error.focus();
     } finally {
       submit.disabled=false;
+      submit.removeAttribute('aria-busy');
       submit.textContent='อ่านดวงของคุณ';
     }
   });
